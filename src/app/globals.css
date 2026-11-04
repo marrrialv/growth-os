@@ -2,8 +2,10 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
-/* Scroll-pinned sections need room: on short windows they scroll normally, so nothing gets cut off. */
-@custom-variant pin (@media (min-width: 768px) and (min-height: 780px));
+/* Scroll-pinned sections need room: below this height they scroll normally, so nothing gets cut off. */
+@custom-variant pin (@media (min-height: 600px));
+/* Enough room for the full version of a pinned section. Otherwise it uses a compact layout. */
+@custom-variant roomy (@media (min-width: 768px) and (min-height: 780px));
 
 /*
  * Growth OS design tokens: a dark "mission control" base with a luminous sprout-green

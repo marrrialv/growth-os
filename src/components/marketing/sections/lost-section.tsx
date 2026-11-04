@@ -27,12 +27,12 @@ export function LostSection() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const stage = useRef<HTMLDivElement>(null);
-  // Roomy screens pin the section and scrub through it. Phones and short windows scroll normally, so the path plays as it crosses the screen.
+  // Most screens pin the section and scrub through it. Very short windows scroll normally, so the path plays as it crosses the screen.
   const pinned = useScroll({ target: ref, offset: ["start start", "end end"] });
   const inline = useScroll({ target: stage, offset: ["start 0.9", "end 0.5"] });
   const isDesktop = useMotionValue(1);
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 768px) and (min-height: 780px)");
+    const query = window.matchMedia("(min-height: 600px)");
     const update = () => isDesktop.set(query.matches ? 1 : 0);
     update();
     query.addEventListener("change", update);
@@ -51,20 +51,23 @@ export function LostSection() {
   const stepsReached = Math.floor(((shown - 0.3) / 0.62) * STEPS.length + 0.5);
 
   return (
-    <section id="start-here" ref={ref} className="pin:h-[280vh] relative h-auto scroll-mt-20">
+    <section id="start-here" ref={ref} className="pin:h-[400vh] relative h-auto scroll-mt-20">
       <div className="pin:sticky pin:top-0 pin:h-dvh pin:py-0 pin:pt-20 flex items-center overflow-hidden py-16">
         <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
           <div className="max-w-4xl">
             <Eyebrow>Just launching?</Eyebrow>
-            <h2 className="display mt-4 text-[2.5rem] md:text-[3.5rem]">
+            <h2 className="display roomy:mt-4 roomy:text-[3.5rem] mt-2 text-[1.9rem] md:text-[2.5rem]">
               No idea where to start with marketing? <span className="text-primary text-glow">Start here.</span>
             </h2>
-            <p className="text-muted-foreground mt-4 max-w-3xl text-[1.0625rem] leading-relaxed">
+            <p className="text-muted-foreground roomy:hidden mt-2 max-w-3xl text-[0.9375rem] leading-relaxed md:text-base">
+              No experience needed. We&apos;ll tell you what to do first, then what to do next.
+            </p>
+            <p className="text-muted-foreground roomy:block mt-4 hidden max-w-3xl text-[1.0625rem] leading-relaxed">
               You built something, or you&apos;re about to, and now everyone says you need &quot;marketing&quot;. If that feels like a foreign language, you&apos;re exactly who this is for. No experience needed. We&apos;ll tell you what to do first, then what to do next.
             </p>
           </div>
 
-          <div ref={stage} className="relative mt-8 h-[25rem] sm:h-80 md:mt-6 md:h-[19rem]">
+          <div ref={stage} className="roomy:mt-6 roomy:h-[19rem] relative mt-3 h-[19.5rem] sm:h-72 md:h-60">
             {!reduced && (
               <>
                 <motion.svg viewBox="0 0 800 300" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[calc(100%-11.5rem)] w-full sm:h-[calc(100%-9.5rem)] md:h-[calc(100%-7.5rem)]" style={{ opacity: tangleOpacity }} aria-hidden>
@@ -114,9 +117,9 @@ export function LostSection() {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className="roomy:mt-8 mt-4 flex flex-wrap items-center gap-4">
             <Magnetic><ArrowLink href="/signup?path=beginner" tone="forest" className="btn-glow">Show me where to start</ArrowLink></Magnetic>
-            <p className="text-muted-foreground max-w-xs text-sm">Free to start, in plain English, including what you can safely ignore.</p>
+            <p className="text-muted-foreground roomy:block hidden max-w-xs text-sm">Free to start, in plain English, including what you can safely ignore.</p>
           </div>
         </div>
       </div>
