@@ -5,6 +5,7 @@ import { ArrowRight, Globe, LayoutDashboard } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Logo } from "@/components/logo";
+import { Sprout } from "@/components/sprout";
 import { Button } from "@/components/ui/button";
 import { useWorkflow } from "@/lib/ai/client";
 import { ErrorNote, PreviewBanner, WorkflowProgress } from "./primitives";
@@ -42,6 +43,7 @@ export function OnboardingWelcome({ name, websiteUrl, existing }: { name: string
               <WorkflowProgress key="progress" state={workflow} title={`Setting up ${name}`} />
             ) : (
               <motion.div key="done" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                <Sprout size={68} mood="happy" className="float-slow mb-4" />
                 <h1 className="display text-[2.5rem]">Here&apos;s what we understand.</h1>
                 <div className="mt-5"><PreviewBanner show={isFallback} /></div>
                 <p className="prose-output mt-1 text-[0.9375rem]">{output.summary}</p>

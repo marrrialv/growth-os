@@ -1,123 +1,130 @@
-import { BarChart3, Compass, Globe, ListChecks, MessagesSquare, PanelsTopLeft, PenLine, Repeat, Swords, Tag } from "lucide-react";
-import Link from "next/link";
 import { Faq } from "@/components/marketing/faq";
+import { Eyebrow, Marquee, Reveal, Scramble } from "@/components/marketing/fx";
 import { Hero } from "@/components/marketing/hero";
-import { LoopShowcase } from "@/components/marketing/loop-showcase";
 import { PricingCards } from "@/components/marketing/pricing-cards";
-import { Reveal } from "@/components/marketing/reveal";
-import { ArrowLink, SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
+import { Bento } from "@/components/marketing/sections/bento";
+import { ChatDemo } from "@/components/marketing/sections/chat-demo";
+import { ContextTerminal } from "@/components/marketing/sections/context-terminal";
+import { DragDemo } from "@/components/marketing/sections/drag-demo";
+import { FinalCta } from "@/components/marketing/sections/final-cta";
+import { GrowToy } from "@/components/marketing/sections/grow-toy";
+import { Honesty } from "@/components/marketing/sections/honesty";
+import { Orbit } from "@/components/marketing/sections/orbit";
+import { ProductWindow } from "@/components/marketing/sections/product-window";
+import { Receipt } from "@/components/marketing/sections/receipt";
+import { Scanner } from "@/components/marketing/sections/scanner";
+import { StudioDemo } from "@/components/marketing/sections/studio-demo";
+import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
+import { BUSINESS_MODELS } from "@/lib/domain";
+import Link from "next/link";
 
-const MODULES = [
-  { icon: Globe, name: "Business Intelligence", line: "Audit your site's positioning, messaging, trust signals and SEO basics." },
-  { icon: MessagesSquare, name: "Growth Strategist", line: "Ask hard questions. Get prioritized answers with trade-offs." },
-  { icon: PenLine, name: "Marketing Studio", line: "Ads, emails, posts, scripts and campaign briefs in your voice." },
-  { icon: PanelsTopLeft, name: "Conversion Studio", line: "Rewrite pages, sharpen CTAs and design A/B tests." },
-  { icon: Tag, name: "Pricing & Monetization", line: "Review tiers, packaging, upsells and pricing-page copy." },
-  { icon: Repeat, name: "Onboarding & Retention", line: "Find friction and write the emails that keep customers." },
-  { icon: Swords, name: "Competitor Intelligence", line: "Compare public positioning and pricing. Unknowns stay marked unknown." },
-  { icon: BarChart3, name: "Analytics", line: "Track your KPIs, compare periods and watch goal progress." },
-  { icon: Compass, name: "Growth Planner", line: "Generate 7, 30 and 90-day plans you can actually finish." },
-  { icon: ListChecks, name: "Projects & Tasks", line: "Every recommendation can become a task with one click." },
-];
+const pill = "bg-card text-muted-foreground rounded-full border px-4 py-2 text-sm whitespace-nowrap";
+const FORMATS = ["Google Ads", "Meta Ads", "Newsletters", "Video scripts", "Campaign briefs", "Content calendars", "Product descriptions", "Short-form hooks", "Email sequences"];
 
-const EVIDENCE = [
-  { label: "Verified", tone: "bg-forest-soft text-forest-ink", text: "Directly observed on your website or in numbers you entered." },
-  { label: "Reported", tone: "bg-slate-soft text-slate-ink", text: "Something you told Growth OS. Taken as given, not checked." },
-  { label: "Assumption", tone: "bg-amber-soft text-amber-ink", text: "A reasonable inference. Stated plainly so you can correct it." },
-  { label: "Hypothesis", tone: "bg-clay-soft text-clay-ink", text: "An idea worth testing. Comes with how to measure it." },
-];
+function Heading({ eyebrow, title, body, center }: { eyebrow: string; title: string; body?: string; center?: boolean }) {
+  return (
+    <Reveal className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h2 className="display mt-4 text-[2.5rem] md:text-[4rem]">{title}</h2>
+      {body && <p className="text-muted-foreground mt-5 text-[1.0625rem] leading-relaxed">{body}</p>}
+    </Reveal>
+  );
+}
 
 export default function HomePage() {
   return (
     <>
-      <div className="bg-charcoal grid-lines relative">
-        <SiteNav onDark />
+      <SiteNav />
+      <div className="grid-lines relative -mt-[4.25rem] pt-[4.25rem]">
         <Hero />
       </div>
 
-      {/* The ivory sheet rises over the hero. */}
-      <main className="bg-background relative z-10 -mt-20 rounded-t-[2rem] md:-mt-28 md:rounded-t-[2.75rem]">
-        <section className="mx-auto max-w-6xl px-5 pt-20 pb-24 md:px-8 md:pt-28 md:pb-32">
-          <Reveal className="max-w-2xl">
-            <p className="section-label">How it connects</p>
-            <h2 className="display mt-3 text-[2.5rem] md:text-[3.5rem]">From finding the problem to fixing it, without changing tabs.</h2>
-          </Reveal>
-          <Reveal delay={0.1} className="mt-12 md:mt-16">
-            <LoopShowcase />
-          </Reveal>
+      <main>
+        <section className="relative z-10 -mt-24 md:-mt-36">
+          <ProductWindow />
         </section>
 
-        <section className="border-t">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:grid-cols-[1fr_2fr] md:px-8 md:py-28">
-            <Reveal>
-              <h2 className="display text-[2.25rem] md:text-[2.75rem]">One system, not ten tools.</h2>
-              <p className="text-muted-foreground mt-4 leading-relaxed">
-                Every module shares the same understanding of your business. An audit informs the strategist. A
-                recommendation becomes a task. A goal connects to a metric.
-              </p>
-            </Reveal>
-            <Reveal delay={0.08}>
-              <div className="grid overflow-hidden rounded-2xl border bg-border gap-px sm:grid-cols-2">
-                {MODULES.map((m) => (
-                  <div key={m.name} className="bg-card hover:bg-background group p-5 transition-colors duration-200">
-                    <m.icon className="text-primary size-[1.125rem] transition-transform duration-300 ease-[var(--ease-out-soft)] group-hover:-translate-y-0.5" />
-                    <p className="mt-3 text-sm font-medium">{m.name}</p>
-                    <p className="text-muted-foreground mt-1 text-[0.8125rem] leading-relaxed">{m.line}</p>
-                  </div>
-                ))}
-              </div>
-              <Link href="/features" className="text-primary mt-5 inline-block text-sm font-medium underline-offset-4 hover:underline">
-                See what each module does
-              </Link>
+        <section className="pt-24 pb-6 md:pt-32 md:pb-8">
+          <p className="section-label mb-6 text-center"><Scramble text="Built for every kind of online business" /></p>
+          <div className="space-y-3">
+            <Marquee speed={46} items={BUSINESS_MODELS.filter((m) => m.id !== "other").map((m) => (<span key={m.id} className={pill}>{m.label}</span>))} />
+            <Marquee reverse speed={52} items={FORMATS.map((f) => (<span key={f} className={pill}>{f}</span>))} />
+          </div>
+        </section>
+
+        <Scanner />
+
+        <section className="mx-auto max-w-6xl px-5 py-28 md:px-8 md:py-44">
+          <Heading eyebrow="One system" title="Not ten tools. One loop." body="Every module shares one understanding of your business, so what you learn in one place shows up everywhere else." />
+          <Reveal className="mt-14"><Orbit /></Reveal>
+        </section>
+
+        <section className="theme-ivory rounded-[2rem] md:rounded-[3.5rem]">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:px-8 md:py-36 lg:grid-cols-2">
+            <div>
+              <Heading eyebrow="Growth Strategist" title="Ask it anything. It already knows your business." body="Answers take a position, explain the trade-offs and state their assumptions. Any recommendation becomes a task in one click." />
+            </div>
+            <Reveal delay={0.1}><ChatDemo /></Reveal>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 py-28 md:px-8 md:py-44">
+          <Heading eyebrow="Marketing Studio" title="Pick a format. Pick a tone. Go." body="Seventeen formats, from Google Ads to video scripts. Edit, refine, export and organize everything into campaigns. Try the buttons." />
+          <Reveal className="mt-12"><StudioDemo /></Reveal>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pb-28 md:px-8 md:pb-44">
+          <Heading eyebrow="Growth Planner" title="Good advice is useless on a shelf." body="Drag a recommendation onto the board. In the app it becomes a task with a date, a priority and an expected outcome." />
+          <Reveal className="mt-12"><DragDemo /></Reveal>
+        </section>
+
+        <section className="bg-card border-y">
+          <div className="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-36">
+            <Heading eyebrow="Please touch" title="Tick the tasks. Watch it grow." />
+            <Reveal className="mt-12"><GrowToy /></Reveal>
+            <p className="text-muted-foreground mt-6 font-mono text-xs">This is a toy. Real growth takes longer, and we can&apos;t promise a flower.</p>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 py-28 md:px-8 md:py-44">
+          <Heading eyebrow="Under the hood" title="The right context. Nothing extra." body="Each job loads only what it needs, keeps website text marked as untrusted, and has to label its evidence. Switch workflows to see what each one reads." />
+          <Reveal className="mt-12"><ContextTerminal /></Reveal>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pb-28 md:px-8 md:pb-44">
+          <Heading eyebrow="And the rest" title="Plenty more where that came from." />
+          <Reveal className="mt-12"><Bento /></Reveal>
+        </section>
+
+        <section className="theme-ivory rounded-[2rem] md:rounded-[3.5rem]">
+          <div className="mx-auto max-w-6xl px-5 py-24 md:px-8 md:py-36">
+            <Reveal><Eyebrow>What it will never do</Eyebrow></Reveal>
+            <div className="mt-8"><Honesty /></div>
+            <Reveal className="mt-10 max-w-xl">
+              <p className="text-muted-foreground text-[1.0625rem] leading-relaxed">AI is good at sounding sure. So Growth OS separates what it verified from what it&apos;s assuming, and marks anything it can&apos;t find as unavailable.</p>
             </Reveal>
           </div>
         </section>
 
-        <section className="bg-secondary/50 border-y">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
-            <Reveal>
-              <p className="section-label">Evidence, not confidence</p>
-              <h2 className="display mt-3 text-[2.25rem] md:text-[3rem]">It tells you how it knows.</h2>
-              <p className="text-muted-foreground mt-5 max-w-md leading-relaxed">
-                AI is good at sounding sure. So findings in Growth OS carry a label that shows where they come from.
-                Competitor data that isn&apos;t public is marked unavailable. Nothing is invented to fill a gap.
-              </p>
-            </Reveal>
-            <Reveal delay={0.08}>
-              <ul className="panel divide-y">
-                {EVIDENCE.map((e) => (
-                  <li key={e.label} className="flex items-start gap-4 p-4">
-                    <span className={`${e.tone} w-[5.25rem] shrink-0 rounded-md py-0.5 text-center text-xs font-medium`}>{e.label}</span>
-                    <span className="text-sm leading-snug">{e.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-          </div>
+        <section className="mx-auto grid max-w-6xl items-start gap-12 px-5 py-28 md:px-8 md:py-44 lg:grid-cols-2">
+          <Heading eyebrow="Credits" title="Know what you're paying for." body="AI work uses credits from your monthly allowance. No plan is unlimited, and failed runs are free. Scroll to print the receipt." />
+          <Receipt />
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
-          <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="display text-[2.25rem] md:text-[3rem]">Start free. Upgrade when it&apos;s working.</h2>
+        <section className="mx-auto max-w-6xl px-5 pb-28 md:px-8 md:pb-40">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <Heading eyebrow="Pricing" title="Start free. Upgrade when it's working." />
             <Link href="/pricing" className="text-primary text-sm font-medium underline-offset-4 hover:underline">Compare plans</Link>
-          </Reveal>
-          <Reveal delay={0.06}>
-            <PricingCards />
-          </Reveal>
+          </div>
+          <Reveal><PricingCards /></Reveal>
         </section>
 
-        <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-10 gap-10 px-5 pb-24 md:grid-cols-[1fr_2fr] md:px-8 md:pb-32">
-          <h2 className="display text-[2.25rem] md:text-[2.75rem]">Questions</h2>
+        <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-24 gap-10 px-5 pb-28 md:grid-cols-[1fr_2fr] md:px-8 md:pb-40">
+          <h2 className="display text-[2.5rem] md:text-[3.25rem]">Questions</h2>
           <Faq />
         </section>
 
-        <section className="px-3 pb-3 md:px-5 md:pb-5">
-          <div className="bg-charcoal grid-lines rounded-[1.75rem] px-6 py-20 text-center md:py-28">
-            <h2 className="display text-on-charcoal mx-auto max-w-2xl text-[2.5rem] md:text-[3.75rem]">See what&apos;s holding your business back.</h2>
-            <p className="text-on-charcoal-muted mx-auto mt-5 max-w-md">Set up your workspace in a few minutes, then audit your site.</p>
-            <ArrowLink href="/signup" className="mt-8">Start free</ArrowLink>
-          </div>
-        </section>
+        <FinalCta />
         <SiteFooter />
       </main>
     </>

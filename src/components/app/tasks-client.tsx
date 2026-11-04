@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { createProject, createTask, deleteProject, deleteTask, updateTask } from "@/lib/actions/work";
 import { MODULES, PRIORITIES, TASK_STATUSES, type ModuleId, type Priority, type Project, type Task, type TaskStatus } from "@/lib/domain";
+import { leafBurst } from "@/lib/confetti";
 import { addDays, cn, formatDate, isoDate } from "@/lib/utils";
 import { ConfirmDialog, EmptyState, Field, PriorityBadge, toastAction } from "./primitives";
 
@@ -191,7 +192,10 @@ function StatusToggle({ status, onChange }: { status: TaskStatus; onChange: (s: 
   const done = status === "done";
   return (
     <button
-      onClick={() => onChange(done ? "todo" : "done")}
+      onClick={(event) => {
+        if (!done) leafBurst(event.clientX, event.clientY, 18);
+        onChange(done ? "todo" : "done");
+      }}
       aria-label={done ? "Reopen task" : "Complete task"}
       aria-pressed={done}
       className={cn("mt-px flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors", done ? "bg-primary border-primary text-primary-foreground" : "border-input hover:border-primary")}

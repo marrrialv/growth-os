@@ -36,7 +36,7 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 
 ## Design system
 
-Warm light mode, with semantic tokens in `globals.css` (a dark theme only needs a `.dark` block). Palette: ivory `#F5F3EE`, stone `#E5E1D8`, charcoal `#252824`, forest `#536454`. No purple or AI gradients. Geist for UI, Newsreader (`.display`) for editorial headlines. Rerun is the primary interaction reference; Superhuman the secondary. Motion comes from `motion/react`; `MotionConfig` respects reduced motion. Don't hide content behind JS-driven entrance animation (use CSS, see `template.tsx`). The UI kit is shadcn on Base UI: it uses a `render` prop, not `asChild`.
+Playful dark "mission control": near-black base, luminous sprout green accent (`#B8F24E`), tangerine, sky and bubblegum as occasional accents, and `.theme-ivory` sections for contrast. No purple. Geist for UI, Geist Mono for labels, Bricolage Grotesque (`.display`) for headlines. Sprout is the mascot (`components/sprout.tsx`). Marketing sections live in `components/marketing/sections`, and their effects in `components/marketing/fx.tsx`. Canvases pause offscreen and honor reduced motion. Demos use a fictional business and are labeled. References: Rerun, Modal, Aovancy, Copilot Money. Motion comes from `motion/react`; `MotionConfig` respects reduced motion. Don't hide content behind JS-driven entrance animation (use CSS, see `template.tsx`). The UI kit is shadcn on Base UI: it uses a `render` prop, not `asChild`.
 
 ## Decisions
 

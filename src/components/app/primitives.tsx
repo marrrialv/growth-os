@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Sprout } from "@/components/sprout";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { WorkflowState } from "@/lib/ai/client";
 import { cn, timeAgo } from "@/lib/utils";
@@ -51,10 +52,13 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center rounded-xl border border-dashed px-6 py-14 text-center", className)}>
-      <span className="bg-forest-soft text-forest-ink flex size-10 items-center justify-center rounded-xl">
-        <Icon className="size-[1.125rem]" />
+      <span className="relative">
+        <Sprout size={58} mood="think" className="float-slow" />
+        <span className="bg-card text-muted-foreground absolute -right-3 -bottom-1 flex size-7 items-center justify-center rounded-lg border">
+          <Icon className="size-3.5" />
+        </span>
       </span>
-      <p className="mt-4 text-sm font-medium">{title}</p>
+      <p className="font-display mt-4 text-lg font-semibold tracking-tight">{title}</p>
       <p className="text-muted-foreground mt-1 max-w-sm text-[0.8125rem] leading-relaxed">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -141,13 +145,15 @@ export function WorkflowProgress({ state, title }: { state: WorkflowState; title
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      className="panel p-5"
+      className="panel relative overflow-hidden p-5"
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-center gap-2.5">
-        <span className="live-dot" />
-        <p className="text-sm font-medium">{title ?? "Working on it"}</p>
+      <div className="flex items-center gap-3">
+        <motion.span animate={{ y: [0, -5, 0], rotate: [0, -3, 3, 0] }} transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}>
+          <Sprout size={40} mood="think" />
+        </motion.span>
+        <p className="font-display text-base font-semibold tracking-tight">{title ?? "Working on it"}</p>
       </div>
       <ul className="mt-4 space-y-2.5">
         <AnimatePresence initial={false}>
@@ -168,6 +174,7 @@ export function WorkflowProgress({ state, title }: { state: WorkflowState; title
           })}
         </AnimatePresence>
       </ul>
+      <div className="scan-line bg-primary pointer-events-none absolute inset-x-0 h-px shadow-[0_0_18px_4px_rgb(184,242,78,0.45)]" aria-hidden />
       <div className="mt-5 space-y-2" aria-hidden>
         <div className="shimmer h-2.5 w-full rounded" />
         <div className="shimmer h-2.5 w-4/5 rounded" />
@@ -245,10 +252,13 @@ export function ConfirmDialog({
 export function LockedModule({ feature, planName, description }: { feature: string; planName: string; description: string }) {
   return (
     <div className="panel relative overflow-hidden px-6 py-16 text-center">
-      <span className="bg-secondary mx-auto flex size-10 items-center justify-center rounded-xl">
-        <Lock className="size-4" />
+      <span className="relative mx-auto inline-block">
+        <Sprout size={64} mood="think" className="float-slow" />
+        <span className="bg-card text-muted-foreground absolute -right-3 -bottom-1 flex size-7 items-center justify-center rounded-lg border">
+          <Lock className="size-3.5" />
+        </span>
       </span>
-      <h2 className="mt-4 text-base font-medium">{feature} is on the {planName} plan</h2>
+      <h2 className="font-display mt-4 text-xl font-semibold tracking-tight">{feature} is on the {planName} plan</h2>
       <p className="text-muted-foreground mx-auto mt-1.5 max-w-md text-sm leading-relaxed">{description}</p>
       <Link href="/app/settings?tab=subscription" className={cn(buttonVariants(), "mt-5")}>
         View plans

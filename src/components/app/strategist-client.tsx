@@ -5,6 +5,7 @@ import { ArrowUp, MessageSquarePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Sprout } from "@/components/sprout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteThread } from "@/lib/actions/library";
@@ -103,8 +104,9 @@ export function StrategistClient({
       <div className="flex min-h-[calc(100dvh-13rem)] min-w-0 flex-col">
         <div className="flex-1 space-y-6 pb-6">
           {empty && (
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="pt-4">
-              <h2 className="display text-[2rem]">What are you trying to figure out?</h2>
+            <div className="animate-in fade-in slide-in-from-bottom-2 pt-4 duration-500">
+              <Sprout size={60} mood="think" className="float-slow mb-4" />
+              <h2 className="display text-[2.25rem]">What are you trying to figure out?</h2>
               {knowledge.length > 0 && (
                 <div className="mt-4 flex flex-wrap items-center gap-1.5">
                   <span className="text-muted-foreground text-xs">Already knows:</span>
@@ -112,15 +114,15 @@ export function StrategistClient({
                 </div>
               )}
               <ul className="mt-6 grid gap-2 sm:grid-cols-2">
-                {STARTERS.map((s, i) => (
-                  <motion.li key={s} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i }}>
-                    <button onClick={() => void ask(s)} className="panel hover:border-input h-full w-full p-3.5 text-left text-[0.8125rem] leading-snug transition-colors active:scale-[0.995]">
+                {STARTERS.map((s) => (
+                  <li key={s}>
+                    <button onClick={() => void ask(s)} className="panel hover:border-primary h-full w-full p-3.5 text-left text-[0.8125rem] leading-snug transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
                       {s}
                     </button>
-                  </motion.li>
+                  </li>
                 ))}
               </ul>
-            </motion.div>
+            </div>
           )}
 
           {messages.map((message) =>

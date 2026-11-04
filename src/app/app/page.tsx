@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EvidenceBadge, PriorityBadge } from "@/components/app/primitives";
 import { GrowthLoop, type LoopStage } from "@/components/app/growth-loop";
 import { Sparkline } from "@/components/app/sparkline";
+import { Sprout } from "@/components/sprout";
 import { buttonVariants } from "@/components/ui/button";
 import { buildSeries, goalProgress } from "@/lib/analytics";
 import type { Audit, GeneratedAsset, Goal, GrowthPlan, Metric, MetricSnapshot, RecommendationRow, Task } from "@/lib/domain";
@@ -64,9 +65,12 @@ export default async function OverviewPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-muted-foreground text-[0.8125rem]">{formatDate(new Date(), { weekday: "long", month: "long", day: "numeric" })}</p>
+        <div className="flex items-center gap-4">
+          <Sprout size={56} mood="happy" className="float-slow hidden sm:block" />
+          <div>
+          <p className="text-muted-foreground font-mono text-xs">{formatDate(new Date(), { weekday: "long", month: "long", day: "numeric" })}</p>
           <h1 className="display mt-1 text-[2.25rem]">{firstName ? `Good to see you, ${firstName}.` : `Welcome to ${business!.name}.`}</h1>
+          </div>
         </div>
       </div>
 

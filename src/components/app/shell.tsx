@@ -178,7 +178,7 @@ export function AppShell(props: ShellProps) {
             <UserMenu user={props.user} />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[76rem] flex-1 px-4 py-7 md:px-8 md:py-9">{props.children}</main>
+        <main className="dot-bg flex-1"><div className="mx-auto w-full max-w-[76rem] px-4 py-7 md:px-8 md:py-9">{props.children}</div></main>
       </div>
     </div>
   );
@@ -245,8 +245,12 @@ function NavLink({
           active ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted/70",
         )}
       >
-        {active && <motion.span layoutId={`nav-active-${layoutGroup}`} className="bg-secondary absolute inset-0 rounded-lg" />}
-        <item.icon className={cn("relative size-[0.9375rem] shrink-0", active && "text-primary")} />
+        {active && (
+          <motion.span layoutId={`nav-active-${layoutGroup}`} transition={{ type: "spring", stiffness: 420, damping: 34 }} className="bg-secondary absolute inset-0 rounded-lg">
+            <span className="bg-primary absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full shadow-[0_0_8px_var(--primary)]" />
+          </motion.span>
+        )}
+        <item.icon className={cn("relative size-[0.9375rem] shrink-0 transition-transform duration-200 ease-[var(--ease-spring)] group-hover:scale-115 group-hover:-rotate-6", active && "text-primary")} />
         {!collapsed && <span className="relative truncate">{item.label}</span>}
         {!collapsed && badge ? (
           <span className="bg-clay-soft text-clay-ink relative ml-auto rounded px-1 text-[0.625rem] font-medium" title={`${badge} overdue or due today`}>{badge}</span>
@@ -265,7 +269,7 @@ function WorkspaceSwitcher({ workspace, workspaces, planName, collapsed }: { wor
         className={cn("hover:bg-muted flex items-center gap-2 rounded-lg p-1.5 text-left transition-colors outline-none", !collapsed && "w-full", pending && "opacity-60")}
         aria-label="Switch workspace"
       >
-        <LogoMark className="text-charcoal size-7 shrink-0" />
+        <LogoMark className="size-7 shrink-0" />
         {!collapsed && (
           <>
             <span className="min-w-0 flex-1">
@@ -370,7 +374,7 @@ function UserMenu({ user }: { user: { email: string; fullName: string } }) {
   const initial = (user.fullName || user.email || "?").charAt(0).toUpperCase();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="bg-charcoal text-on-charcoal ml-0.5 flex size-7 items-center justify-center rounded-lg text-xs font-medium outline-none transition-transform active:scale-95" aria-label="Account menu">
+      <DropdownMenuTrigger className="bg-primary text-primary-foreground ml-0.5 flex size-7 items-center justify-center rounded-lg text-xs font-medium outline-none transition-transform active:scale-95" aria-label="Account menu">
         {initial}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

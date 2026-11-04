@@ -1,6 +1,8 @@
 import { Check, Minus } from "lucide-react";
 import type { Metadata } from "next";
+import { Sprout } from "@/components/sprout";
 import { Faq } from "@/components/marketing/faq";
+import { FinalCta } from "@/components/marketing/sections/final-cta";
 import { PricingCards } from "@/components/marketing/pricing-cards";
 import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
 import { FEATURE_LABELS, PLAN_ORDER, PLANS, type Feature } from "@/lib/billing/plans";
@@ -15,7 +17,8 @@ export default function PricingPage() {
       <SiteNav />
       <main>
         <section className="mx-auto max-w-6xl px-5 pt-14 pb-14 md:px-8 md:pt-20">
-          <h1 className="display max-w-3xl text-[3rem] md:text-[4.5rem]">Simple plans. Clear limits.</h1>
+          <Sprout size={64} mood="happy" className="float-slow mb-6" />
+          <h1 className="display max-w-3xl text-[3rem] md:text-[5rem]">Simple plans. <span className="text-primary text-glow">Clear limits.</span></h1>
           <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-relaxed">
             AI work uses credits from a monthly allowance, and you can always see how many you&apos;ve used. No plan is unlimited, so nothing surprises you.
           </p>
@@ -68,6 +71,7 @@ export default function PricingPage() {
           <Faq />
         </section>
       </main>
+      <FinalCta />
       <SiteFooter />
     </>
   );

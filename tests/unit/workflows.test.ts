@@ -7,6 +7,7 @@ import type { BusinessProfile, Competitor } from "@/lib/domain";
 import { extractFacts, type SiteFacts } from "@/lib/web/inspect";
 import { checkUpload } from "@/lib/uploads";
 import { buildSeries, goalProgress } from "@/lib/analytics";
+import { WORKFLOW_CREDITS } from "@/lib/billing/plans";
 
 const HTML = `<!doctype html><html lang="en"><head><title>Fern House shelving</title><meta name="description" content="Modular shelves"><meta name="viewport" content="width=device-width"></head>
 <body><nav><a href="/shop">Shop</a><a href="/pricing">Pricing</a></nav><h1>Modular shelving systems</h1><h2>Why us</h2>
@@ -150,5 +151,13 @@ describe("analytics calculations", () => {
     const series = buildSeries([metric], [snap("2026-01-01", 10), snap("2026-02-01", 7)]);
     const [p] = goalProgress([{ id: "g", title: "Lower churn", description: "", metric_id: "m", target_value: 4, target_date: null, status: "active" }], series);
     expect(p.percent).toBe(50);
+  });
+});
+
+describe("public credit list", () => {
+  it("matches the workflow definitions", () => {
+    const listed = Object.fromEntries(WORKFLOW_CREDITS.map((w) => [w.id, w.credits]));
+    const real = Object.fromEntries(Object.values(WORKFLOWS).map((w) => [w.id, w.credits]));
+    expect(listed).toEqual(real);
   });
 });

@@ -37,31 +37,22 @@ export function ArrowLink({
   );
 }
 
-export function SiteNav({ onDark = false }: { onDark?: boolean }) {
-  const link = cn(
-    "rounded-md px-3 py-1.5 text-sm transition-colors",
-    onDark ? "text-on-charcoal-muted hover:text-on-charcoal" : "text-muted-foreground hover:text-foreground",
-  );
+export function SiteNav() {
+  const link = "text-muted-foreground hover:text-foreground rounded-lg px-3 py-1.5 text-sm transition-colors";
   return (
-    <header className={cn("relative z-20", onDark ? "text-on-charcoal" : "text-foreground")}>
-      <nav className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between px-5 md:px-8" aria-label="Main">
-        <Link href="/" aria-label="Growth OS home">
-          <Logo onDark={onDark} />
+    <header className="sticky top-3 z-40 px-3">
+      <nav className="bg-card/75 mx-auto flex h-14 max-w-5xl items-center justify-between rounded-2xl border pr-2 pl-4 shadow-[var(--shadow-float)] backdrop-blur-xl" aria-label="Main">
+        <Link href="/" aria-label="Growth OS home" className="transition-transform duration-300 ease-[var(--ease-spring)] hover:-rotate-2 hover:scale-105">
+          <Logo />
         </Link>
         <div className="hidden items-center md:flex">
           <Link href="/features" className={link}>Features</Link>
           <Link href="/pricing" className={link}>Pricing</Link>
           <Link href="/#faq" className={link}>FAQ</Link>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <Link href="/login" className={link}>Log in</Link>
-          <Link
-            href="/signup"
-            className={cn(
-              "inline-flex h-9 items-center rounded-lg px-3.5 text-sm font-medium transition-colors active:scale-[0.985]",
-              onDark ? "bg-on-charcoal text-charcoal hover:bg-white" : "bg-charcoal text-on-charcoal hover:bg-charcoal-soft",
-            )}
-          >
+          <Link href="/signup" className="bg-primary text-primary-foreground hover:bg-forest-ink inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium transition-[background-color,transform] duration-200 active:scale-95">
             Start free
           </Link>
         </div>

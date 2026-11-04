@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Reveal } from "@/components/marketing/reveal";
+import { Eyebrow, Reveal, SpotlightCard, TwinkleField } from "@/components/marketing/fx";
+import { GrowthField } from "@/components/marketing/fx";
+import { Sprout } from "@/components/sprout";
 import { ArrowLink, SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = { title: "Features" };
@@ -40,26 +42,32 @@ export default function FeaturesPage() {
     <>
       <SiteNav />
       <main>
-        <section className="mx-auto max-w-6xl px-5 pt-14 pb-16 md:px-8 md:pt-20">
-          <h1 className="display max-w-4xl text-[3rem] md:text-[4.5rem]">Everything you need to find out what to do, and then do it.</h1>
-          <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-relaxed">
-            Ten modules that share one understanding of your business, so nothing you learn gets lost between tools.
-          </p>
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-0 opacity-70"><TwinkleField /></div>
+          <div className="relative mx-auto max-w-6xl px-5 pt-20 pb-24 md:px-8 md:pt-28">
+            <Sprout size={72} mood="happy" className="float-slow mb-6" />
+            <h1 className="display max-w-4xl text-[3rem] md:text-[5rem]">Everything you need to find out what to do, and then do it.</h1>
+            <p className="text-muted-foreground mt-6 max-w-xl text-lg leading-relaxed">
+              Ten modules that share one understanding of your business, so nothing you learn gets lost between tools.
+            </p>
+          </div>
         </section>
         {SECTIONS.map((section) => (
           <section key={section.label} className="border-t">
             <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-[1fr_2fr] md:px-8 md:py-24">
               <Reveal>
-                <p className="section-label">{section.label}</p>
+                <Eyebrow>{section.label}</Eyebrow>
                 <h2 className="display mt-3 text-[2rem] md:text-[2.5rem]">{section.title}</h2>
               </Reveal>
-              <div className="divide-y">
+              <div className="space-y-3">
                 {section.items.map(([name, points]) => (
-                  <Reveal key={name} className="grid gap-3 py-6 first:pt-0 sm:grid-cols-[11rem_1fr]">
-                    <h3 className="text-[0.9375rem] font-medium">{name}</h3>
-                    <ul className="text-muted-foreground space-y-1.5 text-sm">
-                      {points.map((p) => (<li key={p}>{p}</li>))}
-                    </ul>
+                  <Reveal key={name}>
+                    <SpotlightCard className="grid gap-3 p-5 sm:grid-cols-[11rem_1fr]">
+                      <h3 className="font-display text-lg font-semibold tracking-tight">{name}</h3>
+                      <ul className="text-muted-foreground space-y-1.5 text-sm">
+                        {points.map((p) => (<li key={p}>{p}</li>))}
+                      </ul>
+                    </SpotlightCard>
                   </Reveal>
                 ))}
               </div>
@@ -67,9 +75,12 @@ export default function FeaturesPage() {
           </section>
         ))}
         <section className="px-3 pb-3 md:px-5 md:pb-5">
-          <div className="bg-charcoal grid-lines rounded-[1.75rem] px-6 py-20 text-center">
-            <h2 className="display text-on-charcoal text-[2.5rem] md:text-[3.25rem]">Start with one audit.</h2>
-            <ArrowLink href="/signup" className="mt-8">Start free</ArrowLink>
+          <div className="bg-card relative overflow-hidden rounded-[1.75rem] border px-6 py-24 text-center">
+            <div className="absolute inset-x-0 bottom-0 h-2/3 opacity-70"><GrowthField /></div>
+            <div className="pointer-events-none relative">
+              <h2 className="display text-[2.5rem] md:text-[4rem]">Start with one audit.</h2>
+              <div className="pointer-events-auto"><ArrowLink href="/signup" tone="forest" className="btn-glow mt-8">Start free</ArrowLink></div>
+            </div>
           </div>
         </section>
       </main>

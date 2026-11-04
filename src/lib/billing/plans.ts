@@ -97,6 +97,21 @@ export const PLANS: Record<PlanId, Plan> = {
 
 export const PLAN_ORDER: PlanId[] = ["free", "starter", "pro", "agency"];
 
+/** Credits per run, as shown publicly. A unit test keeps this in step with the workflow definitions. */
+export const WORKFLOW_CREDITS = [
+  { id: "website_audit", label: "Website audit", credits: 5 },
+  { id: "competitor_analyze", label: "Competitor analysis", credits: 4 },
+  { id: "competitor_compare", label: "Competitor comparison", credits: 4 },
+  { id: "growth_plan", label: "Growth plan", credits: 4 },
+  { id: "pricing_advisor", label: "Pricing advice", credits: 3 },
+  { id: "retention_optimizer", label: "Retention work", credits: 3 },
+  { id: "conversion_studio", label: "Conversion work", credits: 3 },
+  { id: "marketing_generate", label: "Marketing draft", credits: 2 },
+  { id: "strategist_chat", label: "Strategist answer", credits: 2 },
+  { id: "analytics_summary", label: "Performance summary", credits: 2 },
+  { id: "business_summary", label: "Business summary", credits: 1 },
+];
+
 export function planHasFeature(plan: PlanId, feature: Feature) {
   return PLANS[plan].features.includes(feature);
 }

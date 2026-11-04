@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { leafBurst } from "@/lib/confetti";
 import { convertRecommendation, dismissRecommendation } from "@/lib/actions/work";
 import type { RecommendationT } from "@/lib/ai/schemas";
 import type { ViewBlock } from "@/lib/ai/views";
@@ -175,17 +176,20 @@ export function RecommendationCard({
   const router = useRouter();
   const related = MODULES[rec.related_module as ModuleId];
 
-  const addTask = () =>
+  const addTask = (event: React.MouseEvent) => {
+    const { clientX, clientY } = event;
     start(async () => {
       if (!rec.id) return;
       const result = await convertRecommendation(rec.id);
       if (result.ok) {
         setState("converted");
+        leafBurst(clientX, clientY);
         toast.success("Added to Projects & Tasks", {
           action: { label: "View", onClick: () => router.push("/app/tasks") },
         });
       } else toast.error(result.error);
     });
+  };
 
   return (
     <motion.article layout="position" className={cn("panel overflow-hidden transition-opacity", state === "dismissed" && "opacity-55")}>
