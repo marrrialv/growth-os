@@ -43,11 +43,11 @@ export default function HomePage() {
       </div>
 
       <main>
-        <section className="relative z-10 -mt-24 md:-mt-36">
+        <section className="relative z-10 -mt-10 md:-mt-16">
           <ProductWindow />
         </section>
 
-        <section className="pt-24 pb-6 md:pt-32 md:pb-8">
+        <section className="pt-[4.5rem] pb-6 md:pt-20 md:pb-8">
           <p className="section-label mb-6 text-center"><Scramble text="Built for every kind of online business" /></p>
           <div className="space-y-3">
             <Marquee speed={46} items={BUSINESS_MODELS.filter((m) => m.id !== "other").map((m) => (<span key={m.id} className={pill}>{m.label}</span>))} />
