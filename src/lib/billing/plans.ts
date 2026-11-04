@@ -1,0 +1,121 @@
+/**
+ * The single source of truth for plans. Prices, credit allowances and feature access
+ * are changed here; nothing else in the app hardcodes them.
+ * The prices below are initial placeholders until pricing is decided.
+ */
+
+export type PlanId = "free" | "starter" | "pro" | "agency";
+
+export type Feature =
+  | "audits"
+  | "strategist"
+  | "plan_7"
+  | "plan_30"
+  | "plan_90"
+  | "marketing"
+  | "pricing"
+  | "retention"
+  | "conversion"
+  | "competitors"
+  | "analytics_ai"
+  | "exports";
+
+export type Plan = {
+  id: PlanId;
+  name: string;
+  tagline: string;
+  monthlyPrice: number;
+  /** Env var holding the Stripe Price id for this plan. */
+  stripePriceEnv: string | null;
+  creditsPerMonth: number;
+  auditsPerMonth: number;
+  maxWorkspaces: number;
+  maxCompetitors: number;
+  features: Feature[];
+  highlights: string[];
+};
+
+const STARTER_FEATURES: Feature[] = [
+  "audits", "strategist", "plan_7", "plan_30", "marketing", "pricing", "retention", "conversion", "analytics_ai", "exports",
+];
+const PRO_FEATURES: Feature[] = [...STARTER_FEATURES, "plan_90", "competitors"];
+
+export const PLANS: Record<PlanId, Plan> = {
+  free: {
+    id: "free",
+    name: "Free",
+    tagline: "See where you stand",
+    monthlyPrice: 0,
+    stripePriceEnv: null,
+    creditsPerMonth: 25,
+    auditsPerMonth: 2,
+    maxWorkspaces: 1,
+    maxCompetitors: 0,
+    features: ["audits", "strategist", "plan_7"],
+    highlights: ["25 AI credits a month", "Business profile", "2 website audits a month", "7-day growth plans", "Projects and tasks"],
+  },
+  starter: {
+    id: "starter",
+    name: "Starter",
+    tagline: "Start executing",
+    monthlyPrice: 29,
+    stripePriceEnv: "STRIPE_PRICE_STARTER",
+    creditsPerMonth: 200,
+    auditsPerMonth: 10,
+    maxWorkspaces: 1,
+    maxCompetitors: 0,
+    features: STARTER_FEATURES,
+    highlights: ["200 AI credits a month", "Marketing Studio", "Business Intelligence", "Pricing, retention and conversion tools", "30-day growth plans"],
+  },
+  pro: {
+    id: "pro",
+    name: "Pro",
+    tagline: "Run the whole system",
+    monthlyPrice: 79,
+    stripePriceEnv: "STRIPE_PRICE_PRO",
+    creditsPerMonth: 750,
+    auditsPerMonth: 40,
+    maxWorkspaces: 2,
+    maxCompetitors: 10,
+    features: PRO_FEATURES,
+    highlights: ["750 AI credits a month", "Full strategy tools", "90-day growth plans", "Competitor Intelligence", "More reports and audits"],
+  },
+  agency: {
+    id: "agency",
+    name: "Agency",
+    tagline: "For client work",
+    monthlyPrice: 199,
+    stripePriceEnv: "STRIPE_PRICE_AGENCY",
+    creditsPerMonth: 2500,
+    auditsPerMonth: 150,
+    maxWorkspaces: 25,
+    maxCompetitors: 25,
+    features: PRO_FEATURES,
+    highlights: ["2,500 AI credits a month", "Up to 25 business workspaces", "One workspace per client", "Everything in Pro", "Exportable client reports"],
+  },
+};
+
+export const PLAN_ORDER: PlanId[] = ["free", "starter", "pro", "agency"];
+
+export function planHasFeature(plan: PlanId, feature: Feature) {
+  return PLANS[plan].features.includes(feature);
+}
+
+export function minimumPlanFor(feature: Feature): Plan {
+  return PLANS[PLAN_ORDER.find((id) => planHasFeature(id, feature)) ?? "agency"];
+}
+
+export const FEATURE_LABELS: Record<Feature, string> = {
+  audits: "Website audits",
+  strategist: "Growth Strategist",
+  plan_7: "7-day plans",
+  plan_30: "30-day plans",
+  plan_90: "90-day plans",
+  marketing: "Marketing Studio",
+  pricing: "Pricing & Monetization",
+  retention: "Onboarding & Retention",
+  conversion: "Conversion Studio",
+  competitors: "Competitor Intelligence",
+  analytics_ai: "AI performance summaries",
+  exports: "Report exports",
+};

@@ -1,0 +1,63 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { type AuthState, signIn, signUp } from "@/lib/actions/auth";
+
+export function AuthForm({ mode, localMode }: { mode: "login" | "signup"; localMode: boolean }) {
+  const [state, action, pending] = useActionState<AuthState, FormData>(mode === "login" ? signIn : signUp, {});
+  return (
+    <div>
+      <h1 className="display text-[2.25rem]">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
+      <p className="text-muted-foreground mt-2 text-sm">
+        {mode === "login" ? "Log in to your workspace." : "Free to start. No credit card needed."}
+      </p>
+      <form action={action} className="mt-7 space-y-3.5">
+        {mode === "signup" && (
+          <div className="space-y-1.5">
+            <label htmlFor="fullName" className="text-[0.8125rem] font-medium">Your name</label>
+            <Input id="fullName" name="fullName" autoComplete="name" required />
+          </div>
+        )}
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="text-[0.8125rem] font-medium">Email</label>
+          <Input id="email" name="email" type="email" autoComplete="email" required />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="password" className="text-[0.8125rem] font-medium">Password</label>
+          <Input id="password" name="password" type="password" minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} required />
+          {mode === "signup" && <p className="text-muted-foreground text-xs">At least 8 characters.</p>}
+        </div>
+        <AnimatePresence>
+          {state.error && (
+            <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="text-destructive text-[0.8125rem]" role="alert">
+              {state.error}
+            </motion.p>
+          )}
+          {state.message && (
+            <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="text-primary text-[0.8125rem]" role="status">
+              {state.message}
+            </motion.p>
+          )}
+        </AnimatePresence>
+        <Button type="submit" size="lg" className="w-full" disabled={pending}>
+          {pending ? "One moment…" : mode === "login" ? "Log in" : "Create account"}
+        </Button>
+      </form>
+      <p className="text-muted-foreground mt-5 text-[0.8125rem]">
+        {mode === "login" ? "New here? " : "Already have an account? "}
+        <Link href={mode === "login" ? "/signup" : "/login"} className="text-foreground font-medium underline-offset-4 hover:underline">
+          {mode === "login" ? "Create an account" : "Log in"}
+        </Link>
+      </p>
+      {localMode && (
+        <p className="bg-amber-soft text-amber-ink mt-6 rounded-lg px-3 py-2 text-xs leading-snug">
+          Local mode: accounts stay on this computer in an embedded database. Configure Supabase for real authentication.
+        </p>
+      )}
+    </div>
+  );
+}
