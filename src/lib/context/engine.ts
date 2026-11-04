@@ -56,6 +56,7 @@ const loaders: Record<ContextScope, Loader> = {
         line("Website", b.website_url),
         line("Business model", model),
         line("Stage", stage),
+        b.marketing_experience === "beginner" ? "Marketing experience: complete beginner. They may feel lost, and need plain language and exact instructions." : null,
         line("Description", b.description),
         line("Products or services", b.products),
         line("Target audience", b.target_audience),

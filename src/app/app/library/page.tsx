@@ -39,12 +39,13 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const items: LibraryItem[] = [
     ...audits.map((a) => ({ id: a.id, type: "audits", typeLabel: "Audit", title: hostnameOf(a.url), detail: a.title, date: a.created_at, href: `/app/intelligence?audit=${a.id}`, preview: a.is_fallback })),
     ...assets.map((a) => {
-      const isMarketing = a.module === "marketing";
+      const isMarketing = a.module === "marketing" || a.module === "content";
+      const isLaunch = a.module === "launch";
       const href = a.module === "analytics" ? "/app/analytics" : `/app/${a.module}?asset=${a.id}`;
       return {
         id: a.id,
-        type: isMarketing ? "marketing" : "optimization",
-        typeLabel: isMarketing ? ASSET_TYPES.find((t) => t.id === a.asset_type)?.label ?? "Marketing asset" : MODULES[a.module as ModuleId]?.label ?? a.module,
+        type: isLaunch ? "plans" : isMarketing ? "marketing" : "optimization",
+        typeLabel: a.module === "content" ? "Content plan" : isLaunch ? "Launch path" : isMarketing ? ASSET_TYPES.find((t) => t.id === a.asset_type)?.label ?? "Marketing asset" : MODULES[a.module as ModuleId]?.label ?? a.module,
         title: a.title,
         detail: "",
         date: a.created_at,

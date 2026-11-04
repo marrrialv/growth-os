@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BarChart3, CalendarClock, ListChecks, Target } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BarChart3, CalendarClock, Clapperboard, ListChecks, MessagesSquare, Target } from "lucide-react";
 import Link from "next/link";
 import { EvidenceBadge, PriorityBadge } from "@/components/app/primitives";
 import { GrowthLoop, type LoopStage } from "@/components/app/growth-loop";
@@ -23,7 +23,8 @@ const STAGE_NEXT: Record<string, { title: string; why: string }> = {
 export default async function OverviewPage() {
   const { db, workspace, business, user } = await requireWorkspace();
   const ws = workspace.id;
-  const [audits, assets, plans, tasks, recs, metrics, snapshots, goals, threads] = await Promise.all([
+  const [launchAssets, audits, assets, plans, tasks, recs, metrics, snapshots, goals, threads] = await Promise.all([
+    db.select<GeneratedAsset>("generated_assets", { where: { workspace_id: ws, module: "launch" }, order: [{ column: "created_at", ascending: false }], limit: 1 }),
     db.select<Audit>("audits", { where: { workspace_id: ws }, order: [{ column: "created_at", ascending: false }], limit: 1, columns: ["id", "url", "title", "created_at", "is_fallback"] }),
     db.select<GeneratedAsset>("generated_assets", { where: { workspace_id: ws }, order: [{ column: "created_at", ascending: false }], limit: 5, columns: ["id", "title", "module", "created_at"] }),
     db.select<GrowthPlan>("growth_plans", { where: { workspace_id: ws, status: "active" }, order: [{ column: "created_at", ascending: false }], limit: 1 }),
@@ -35,6 +36,7 @@ export default async function OverviewPage() {
     db.select("strategist_threads", { where: { workspace_id: ws }, limit: 1, columns: ["id"] }),
   ]);
 
+  const created = assets.filter((a) => a.module !== "launch");
   const today = isoDate();
   const open = tasks.filter((t) => t.status !== "done");
   const done = tasks.filter((t) => t.status === "done");
@@ -47,7 +49,7 @@ export default async function OverviewPage() {
   const stages: LoopStage[] = [
     { id: "understand", label: "Understand", detail: audit ? `Audited ${hostnameOf(audit.url)}` : "Run a website audit", href: "/app/intelligence", done: Boolean(audit) },
     { id: "strategize", label: "Strategize", detail: threads.length ? "Strategist in use" : "Ask the Strategist", href: "/app/strategist", done: threads.length > 0 },
-    { id: "create", label: "Create", detail: assets.length ? `${assets.length}${assets.length === 5 ? "+" : ""} saved assets` : "Generate an asset", href: "/app/marketing", done: assets.length > 0 },
+    { id: "create", label: "Create", detail: created.length ? `${created.length}${created.length === 5 ? "+" : ""} saved assets` : "Generate an asset", href: "/app/marketing", done: created.length > 0 },
     { id: "plan", label: "Plan", detail: plan ? `${plan.horizon}-day plan active` : "Generate a plan", href: "/app/planner", done: Boolean(plan) },
     { id: "execute", label: "Execute", detail: tasks.length ? `${done.length} of ${tasks.length} tasks done` : "Finish a task", href: "/app/tasks", done: done.length > 0 },
     { id: "measure", label: "Measure", detail: series.length ? `${series.length} metric${series.length === 1 ? "" : "s"} tracked` : "Enter your KPIs", href: "/app/analytics", done: series.length > 0 },
@@ -57,8 +59,21 @@ export default async function OverviewPage() {
   const saved = business!.next_action;
   const savedStage = saved ? stages.find((s) => s.href === MODULES[saved.module as ModuleId]?.href) : null;
   const firstOpen = stages.find((s) => !s.done);
-  const nextAction = saved && savedStage && !savedStage.done ? saved : firstOpen ? STAGE_NEXT[firstOpen.id] : null;
-  const nextHref = saved && nextAction === saved ? savedStage!.href : firstOpen?.href ?? "/app";
+  const beginner = business!.marketing_experience === "beginner";
+  const pathSteps = (launchAssets[0]?.content as { phases?: { steps: { title: string; explanation: string; task_id: string }[] }[] } | undefined)?.phases?.flatMap((p) => p.steps) ?? [];
+  const pathDone = pathSteps.filter((s) => tasks.find((t) => t.id === s.task_id)?.status === "done").length;
+  const nextPathStep = pathSteps.find((s) => tasks.find((t) => t.id === s.task_id)?.status !== "done");
+  const pathOpen = beginner && (!pathSteps.length || Boolean(nextPathStep));
+  const nextAction = pathOpen
+    ? nextPathStep
+      ? { title: nextPathStep.title, why: nextPathStep.explanation }
+      : { title: "Build your Launch Path", why: "You don't need to know anything about marketing. It lays out what to do first, step by step, in plain English." }
+    : saved && savedStage && !savedStage.done
+      ? saved
+      : firstOpen
+        ? STAGE_NEXT[firstOpen.id]
+        : null;
+  const nextHref = pathOpen ? "/app/launch" : saved && nextAction === saved ? savedStage!.href : firstOpen?.href ?? "/app";
   const firstName = user.fullName.split(" ")[0];
   const isDemo = series.some((s) => s.metric.is_demo);
 
@@ -74,14 +89,14 @@ export default async function OverviewPage() {
         </div>
       </div>
 
-      <GrowthLoop stages={stages} />
+      {!pathOpen && <GrowthLoop stages={stages} />}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-5">
           {nextAction && (
             <section className="bg-charcoal text-on-charcoal grid-lines flex flex-wrap items-center justify-between gap-5 rounded-xl p-5 md:p-6">
               <div className="min-w-0 max-w-lg">
-                <p className="text-on-charcoal-muted text-[0.6875rem] font-medium tracking-[0.08em] uppercase">Suggested next step</p>
+                <p className="text-on-charcoal-muted text-[0.6875rem] font-medium tracking-[0.08em] uppercase">{pathOpen && pathSteps.length ? `Your Launch Path: step ${pathDone + 1} of ${pathSteps.length}` : "Suggested next step"}</p>
                 <p className="mt-1.5 text-[1.0625rem] font-medium tracking-tight">{nextAction.title}</p>
                 <p className="text-on-charcoal-muted mt-1 text-[0.8125rem] leading-relaxed">{nextAction.why}</p>
               </div>
@@ -91,6 +106,20 @@ export default async function OverviewPage() {
             </section>
           )}
 
+          {beginner && series.length === 0 ? (
+            <section className="grid gap-3 sm:grid-cols-2">
+              <Link href="/app/content" className="panel hover:border-primary group p-4 transition-colors">
+                <Clapperboard className="text-primary size-5 transition-transform duration-200 group-hover:-rotate-6" />
+                <p className="mt-3 text-sm font-medium">What should I post?</p>
+                <p className="text-muted-foreground mt-1 text-[0.8125rem] leading-relaxed">Get your posts for the week, including what to film and exactly what to write.</p>
+              </Link>
+              <Link href="/app/strategist" className="panel hover:border-primary group p-4 transition-colors">
+                <MessagesSquare className="text-primary size-5 transition-transform duration-200 group-hover:-rotate-6" />
+                <p className="mt-3 text-sm font-medium">Ask anything</p>
+                <p className="text-muted-foreground mt-1 text-[0.8125rem] leading-relaxed">Stuck or confused? Ask in your own words. There are no silly questions.</p>
+              </Link>
+            </section>
+          ) : (
           <section className="panel">
             <Header title="Performance" href="/app/analytics" link="Analytics" note={isDemo ? "Includes demo data" : undefined} />
             {series.length === 0 ? (
@@ -112,7 +141,9 @@ export default async function OverviewPage() {
               </div>
             )}
           </section>
+          )}
 
+          {!(beginner && recs.length === 0) && (
           <section className="panel">
             <Header title="Open recommendations" href="/app/library?type=recommendations" link="All" />
             {recs.length === 0 ? (
@@ -131,6 +162,7 @@ export default async function OverviewPage() {
               </ul>
             )}
           </section>
+          )}
         </div>
 
         <div className="min-w-0 space-y-5">

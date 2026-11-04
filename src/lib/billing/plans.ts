@@ -7,6 +7,8 @@
 export type PlanId = "free" | "starter" | "pro" | "agency";
 
 export type Feature =
+  | "launch_path"
+  | "content_plan"
   | "audits"
   | "strategist"
   | "plan_7"
@@ -36,7 +38,7 @@ export type Plan = {
 };
 
 const STARTER_FEATURES: Feature[] = [
-  "audits", "strategist", "plan_7", "plan_30", "marketing", "pricing", "retention", "conversion", "analytics_ai", "exports",
+  "launch_path", "content_plan", "audits", "strategist", "plan_7", "plan_30", "marketing", "pricing", "retention", "conversion", "analytics_ai", "exports",
 ];
 const PRO_FEATURES: Feature[] = [...STARTER_FEATURES, "plan_90", "competitors"];
 
@@ -51,8 +53,8 @@ export const PLANS: Record<PlanId, Plan> = {
     auditsPerMonth: 2,
     maxWorkspaces: 1,
     maxCompetitors: 0,
-    features: ["audits", "strategist", "plan_7"],
-    highlights: ["25 AI credits a month", "Business profile", "2 website audits a month", "7-day growth plans", "Projects and tasks"],
+    features: ["launch_path", "content_plan", "audits", "strategist", "plan_7"],
+    highlights: ["25 AI credits a month", "Launch Path for new businesses", "Content Planner", "2 website audits a month", "7-day growth plans", "Projects and tasks"],
   },
   starter: {
     id: "starter",
@@ -103,6 +105,8 @@ export const WORKFLOW_CREDITS = [
   { id: "competitor_analyze", label: "Competitor analysis", credits: 4 },
   { id: "competitor_compare", label: "Competitor comparison", credits: 4 },
   { id: "growth_plan", label: "Growth plan", credits: 4 },
+  { id: "launch_path", label: "Launch path", credits: 4 },
+  { id: "content_plan", label: "Content plan", credits: 3 },
   { id: "pricing_advisor", label: "Pricing advice", credits: 3 },
   { id: "retention_optimizer", label: "Retention work", credits: 3 },
   { id: "conversion_studio", label: "Conversion work", credits: 3 },
@@ -121,6 +125,8 @@ export function minimumPlanFor(feature: Feature): Plan {
 }
 
 export const FEATURE_LABELS: Record<Feature, string> = {
+  launch_path: "Launch Path",
+  content_plan: "Content Planner",
   audits: "Website audits",
   strategist: "Growth Strategist",
   plan_7: "7-day plans",

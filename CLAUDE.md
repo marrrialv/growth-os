@@ -31,6 +31,7 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 
 - **Never fabricate.** No invented metrics, testimonials, customer counts, results or competitor data, in the product or the marketing site. Illustrations are labeled as such.
 - **Evidence labels are a feature.** Findings use verified, reported, assumption or hypothesis. Competitor fields use observed, inferred or unavailable.
+- **Beginners are a core audience.** `marketing_experience: "beginner"` goes through the context engine, and `BASE_RULES` tells every workflow to use plain language and exact steps. Keep jargon out of what beginners see, and explain any term you must use.
 - **Fallbacks must be honest.** Without `ANTHROPIC_API_KEY`, workflows use real page checks and generic templates, are stored with `is_fallback`, show `PreviewBanner`, and cost no credits. Demo metrics are flagged `is_demo` and labeled everywhere, including in AI context.
 - Recommendations are saved as rows, so they can become tasks.
 

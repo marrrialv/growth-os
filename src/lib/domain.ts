@@ -21,6 +21,8 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number]["id"];
 
+export type MarketingExperience = "beginner" | "experienced";
+
 export const CHALLENGES = [
   "Not enough traffic",
   "Visitors don't convert",
@@ -122,6 +124,8 @@ export const MODEL_METRICS: Record<BusinessModel, MetricDef[]> = {
 
 export const MODULES = {
   general: { label: "General", href: "/app/tasks" },
+  launch: { label: "Launch Path", href: "/app/launch" },
+  content: { label: "Content Planner", href: "/app/content" },
   intelligence: { label: "Business Intelligence", href: "/app/intelligence" },
   marketing: { label: "Marketing Studio", href: "/app/marketing" },
   strategist: { label: "Growth Strategist", href: "/app/strategist" },
@@ -158,6 +162,7 @@ export type BusinessProfile = {
   target_audience: string;
   main_goal: string;
   stage: Stage;
+  marketing_experience: MarketingExperience;
   challenges: string[];
   performance_notes: string;
   model_answers: Record<string, string>;

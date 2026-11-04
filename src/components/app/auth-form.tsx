@@ -7,15 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type AuthState, signIn, signUp } from "@/lib/actions/auth";
 
-export function AuthForm({ mode, localMode }: { mode: "login" | "signup"; localMode: boolean }) {
+export function AuthForm({ mode, localMode, beginner }: { mode: "login" | "signup"; localMode: boolean; beginner?: boolean }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "login" ? signIn : signUp, {});
   return (
     <div>
       <h1 className="display text-[2.25rem]">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
       <p className="text-muted-foreground mt-2 text-sm">
-        {mode === "login" ? "Log in to your workspace." : "Free to start. No credit card needed."}
+        {mode === "login" ? "Log in to your workspace." : beginner ? "No marketing experience needed. We'll tell you exactly where to start." : "Free to start. No credit card needed."}
       </p>
       <form action={action} className="mt-7 space-y-3.5">
+        {beginner && <input type="hidden" name="path" value="beginner" />}
         {mode === "signup" && (
           <div className="space-y-1.5">
             <label htmlFor="fullName" className="text-[0.8125rem] font-medium">Your name</label>

@@ -40,6 +40,7 @@ const BusinessInput = z.object({
   target_audience: z.string().trim().max(1000).default(""),
   main_goal: z.string().trim().max(500).default(""),
   stage: z.enum(stageIds).default("early"),
+  marketing_experience: z.enum(["beginner", "experienced"]).default("experienced"),
   challenges: z.array(z.string().trim().max(100)).max(12).default([]),
   performance_notes: z.string().trim().max(2000).default(""),
   model_answers: z.record(z.string().max(60), z.string().trim().max(500)).default({}),

@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { Sprout } from "@/components/sprout";
 import { GrowthField, Magnetic, Marquee, ScrollProgress } from "./fx";
 import { ArrowLink } from "./site-chrome";
@@ -14,12 +15,17 @@ export function Hero() {
         <GrowthField />
       </div>
       <div className="animate-in fade-in slide-in-from-bottom-3 pointer-events-none relative z-10 mx-auto max-w-6xl duration-700 ease-out">
+        <a href="#start-here" className="pointer-events-auto bg-card/80 hover:border-primary mb-6 inline-flex items-center gap-2 rounded-full border py-1.5 pr-3 pl-2 text-[0.8125rem] backdrop-blur transition-colors">
+          <span className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 font-mono text-[0.625rem] uppercase">New here?</span>
+          Just launching, with no idea where to start? This is for you.
+          <ArrowRight className="text-primary size-3.5" />
+        </a>
         <h1 className="display text-on-charcoal text-[2.75rem] sm:text-[3.75rem] md:text-[4.25rem] xl:text-[4.75rem]">
           Your business has room to <span className="text-primary text-glow">grow.</span>
           <span className="block">Find out exactly where.</span>
         </h1>
         <p className="text-on-charcoal-muted mx-auto mt-7 max-w-xl text-[1.0625rem] leading-relaxed md:text-lg">
-          Growth OS reads your website, learns your business, and connects what it finds to the marketing, conversion and planning work that fixes it.
+          Growth OS tells you exactly what to do next, what to post and how to make it, whether you&apos;re launching your first thing or growing an established business.
         </p>
         <div className="pointer-events-auto mt-8 flex flex-col items-center gap-3">
           <Sprout size={64} mood="happy" className="float-slow" />

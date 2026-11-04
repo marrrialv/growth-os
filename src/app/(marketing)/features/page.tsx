@@ -8,6 +8,14 @@ export const metadata: Metadata = { title: "Features" };
 
 const SECTIONS = [
   {
+    label: "Just starting out",
+    title: "No idea where to start? Start here.",
+    items: [
+      ["Launch Path", ["A plain-English roadmap for new businesses and apps", "Exact steps for each stage, with a clear finish line", "Every marketing word explained", "A list of what you can safely ignore for now"]],
+      ["Content Planner", ["What to post this week, on the platforms you choose", "The point of view, and how to film or shoot it", "Image direction, framing and style", "Slide-by-slide or shot-by-shot structure, and captions ready to paste", "A to-do list for each post, which becomes real tasks"]],
+    ],
+  },
+  {
     label: "Understand",
     title: "Know what's really on your site, and what isn't.",
     items: [
@@ -48,7 +56,7 @@ export default function FeaturesPage() {
             <Sprout size={72} mood="happy" className="float-slow mb-6" />
             <h1 className="display max-w-4xl text-[3rem] md:text-[5rem]">Everything you need to find out what to do, and then do it.</h1>
             <p className="text-muted-foreground mt-6 max-w-xl text-lg leading-relaxed">
-              Ten modules that share one understanding of your business, so nothing you learn gets lost between tools.
+              Twelve modules that share one understanding of your business, so nothing you learn gets lost between tools.
             </p>
           </div>
         </section>

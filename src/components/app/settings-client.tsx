@@ -62,6 +62,7 @@ export function BusinessTab({ business, files }: { business: BusinessProfile; fi
     target_audience: business.target_audience,
     main_goal: business.main_goal,
     stage: business.stage as string,
+    marketing_experience: business.marketing_experience,
     challenges: business.challenges,
     performance_notes: business.performance_notes,
     model_answers: business.model_answers ?? {},
@@ -80,6 +81,9 @@ export function BusinessTab({ business, files }: { business: BusinessProfile; fi
             <Field label="Business model" htmlFor="b-model"><AppSelect id="b-model" value={form.business_model} onChange={(v) => set("business_model", v as BusinessModel)} options={BUSINESS_MODELS.map((m) => ({ value: m.id, label: m.label }))} /></Field>
             <Field label="Stage" htmlFor="b-stage"><AppSelect id="b-stage" value={form.stage} onChange={(v) => set("stage", v)} options={STAGES.map((s) => ({ value: s.id, label: s.label }))} /></Field>
           </div>
+          <Field label="Marketing experience" htmlFor="b-exp" hint="New to marketing? Every module will use plain language and give exact steps.">
+            <AppSelect id="b-exp" value={form.marketing_experience} onChange={(v) => set("marketing_experience", v as "beginner" | "experienced")} options={[{ value: "beginner", label: "I'm new to this" }, { value: "experienced", label: "I've done marketing before" }]} />
+          </Field>
           <Field label="What the business does" htmlFor="b-desc"><Textarea id="b-desc" rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} /></Field>
           <Field label="Products or services" htmlFor="b-prod"><Textarea id="b-prod" rows={2} value={form.products} onChange={(e) => set("products", e.target.value)} /></Field>
           <div className="grid gap-3.5 sm:grid-cols-2">

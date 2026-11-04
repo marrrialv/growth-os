@@ -44,6 +44,7 @@ await step("signup creates an account", async () => {
 });
 
 await step("onboarding creates a workspace and summary", async () => {
+  await clickButton("I already have a business running");
   await page.fill("#name", "Fern House");
   await page.fill("#website", "example.com");
   await clickButton("E-commerce store");
@@ -280,6 +281,75 @@ await step("mobile layout", async () => {
   await settled();
   await shot(page, "mobile-home");
   await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+await step("beginner path: from homepage to launch path", async () => {
+  await browser.contexts()[0].clearCookies();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go("/signup?path=beginner");
+  await page.getByText("No marketing experience needed").waitFor();
+  await page.fill("#fullName", "New Founder");
+  await page.fill("#email", `beginner-${email}`);
+  await page.fill("#password", "password123");
+  await clickButton("Create account");
+  await page.waitForURL("**/onboarding?path=beginner", { timeout: 60000 });
+  await page.getByText("First, what are you launching?").waitFor();
+  await page.fill("#name", "Tiny App");
+  await clickButton("SaaS / software");
+  await clickButton("Continue");
+  await page.getByText("Tell us about it, in your own words").waitFor();
+  await page.fill("#audience", "Busy parents");
+  await clickButton("Show me where to start");
+  await page.getByText("Here's what we understand").waitFor({ timeout: 60000 });
+  await page.getByText("Build your Launch Path").waitFor();
+  await shot(page, "beginner-welcome");
+  await clickButton("Show me where to start");
+  await page.waitForURL("**/app/launch");
+  await page.getByText("Feeling lost? That's what this is for.").waitFor();
+  await settled();
+  await shot(page, "launch-setup");
+  await page.waitForTimeout(1500);
+  await clickButton("It's ready, but nobody knows about it");
+  await clickButton("Show me where to start");
+  await page.getByText("Don't worry about these yet").waitFor({ timeout: 60000 });
+  await settled();
+  await shot(page, "launch-path", { fullPage: true });
+  await page.getByRole("button", { name: "I did this" }).first().click();
+  await page.getByText("step 2 of", { exact: false }).count();
+  await page.waitForTimeout(800);
+  await go("/app");
+  await page.getByText("Your Launch Path: step 2 of").waitFor();
+  await page.getByText("What should I post?").waitFor();
+  if (await page.getByText("Add metrics").count()) throw new Error("beginner overview still shows the empty metrics panel");
+  await settled();
+  await shot(page, "beginner-overview");
+  await go("/app/tasks");
+  await page.getByRole("button", { name: /Talk to 5 people/ }).waitFor();
+});
+
+await step("free plan can use the Content Planner", async () => {
+  await go("/app/content");
+  await settled();
+  await shot(page, "content-empty");
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "TikTok", exact: true }).click();
+  await clickButton("No face on camera");
+  await clickButton("Tell me what to post");
+  await page.getByText("Your posts").waitFor({ timeout: 60000 });
+  await settled();
+  await shot(page, "content-plan", { fullPage: true });
+  await page.getByRole("tab", { name: "Visuals & POV" }).first().click();
+  await page.getByText("What to shoot or design").first().waitFor();
+  await settled();
+  await shot(page, "content-visuals");
+  await page.getByRole("tab", { name: "Writing" }).first().click();
+  await page.getByText("Caption, ready to paste").first().waitFor();
+  await page.getByRole("button", { name: "Add all to tasks" }).click();
+  await page.getByRole("button", { name: "All in your tasks" }).waitFor();
+  await go("/app/tasks");
+  await page.getByRole("button", { name: /Instagram carousel/ }).first().waitFor();
+  await page.reload();
+  await page.getByRole("button", { name: /Instagram carousel/ }).first().waitFor();
 });
 
 await step("no data leaks between accounts", async () => {

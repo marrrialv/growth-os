@@ -6,6 +6,7 @@ import {
   Bell,
   Check,
   ChevronsUpDown,
+  Clapperboard,
   Compass,
   FolderKanban,
   Globe,
@@ -20,6 +21,7 @@ import {
   PenLine,
   Plus,
   Repeat,
+  Rocket,
   Settings,
   Swords,
   Tag,
@@ -61,6 +63,7 @@ const NAV = [
   {
     items: [
       { href: "/app", label: "Overview", icon: LayoutDashboard, exact: true },
+      { href: "/app/launch", label: "Launch Path", icon: Rocket },
       { href: "/app/library", label: "Library", icon: Library },
     ],
   },
@@ -75,6 +78,7 @@ const NAV = [
   {
     title: "Create & improve",
     items: [
+      { href: "/app/content", label: "Content Planner", icon: Clapperboard },
       { href: "/app/marketing", label: "Marketing Studio", icon: PenLine },
       { href: "/app/conversion", label: "Conversion Studio", icon: PanelsTopLeft },
       { href: "/app/pricing", label: "Pricing & Monetization", icon: Tag },

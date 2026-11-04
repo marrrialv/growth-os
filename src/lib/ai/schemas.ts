@@ -162,6 +162,70 @@ export const PlanOutput = z.object({
   success_metrics: z.array(z.string()),
 });
 
+export const ContentPlanOutput = z.object({
+  title: z.string(),
+  strategy: z.string().describe("In plain words: what kind of content this business should post and why, for its audience and stage."),
+  pillars: z.array(z.object({ name: z.string(), why: z.string(), example: z.string() })),
+  posts: z.array(z.object({
+    day: z.enum(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]),
+    platform: z.string(),
+    format: z.string().describe("For example carousel, short video, photo post, story or text post"),
+    pillar: z.string(),
+    idea: z.string().describe("One sentence on what this post is about, specific to this business"),
+    why_this_works: z.string(),
+    pov: z.object({
+      perspective: z.string().describe("Whose eyes the viewer sees through, such as founder talking to camera, customer's point of view, or over-the-shoulder"),
+      how_to_do_it: z.string(),
+    }),
+    hook: z.string().describe("The exact first line or opening words"),
+    structure: z.array(z.object({
+      label: z.string().describe("Slide 1, Shot 2, Paragraph 1 and so on"),
+      show: z.string().describe("Exactly what appears on screen or in the image"),
+      say: z.string().describe("The exact words: on-screen text, voiceover or paragraph"),
+    })),
+    visuals: z.object({
+      image_direction: z.string().describe("What to photograph, film or design, concrete enough to do with a phone"),
+      framing: z.string(),
+      style: z.string().describe("Lighting, colors, text placement"),
+      avoid: z.string(),
+    }),
+    writing: z.object({
+      caption: z.string().describe("The complete caption, ready to paste. Use [placeholders] for facts you weren't given."),
+      tone_notes: z.string(),
+    }),
+    call_to_action: z.string(),
+    hashtags: z.array(z.string()),
+    time_needed: z.string(),
+    checklist: z.array(z.string()).describe("3 to 6 specific actions needed to make and publish this post"),
+    how_to_measure: z.string(),
+  })),
+  avoid: z.array(z.string()).describe("Common content mistakes for this business to skip"),
+  assumptions: z.array(z.string()),
+});
+
+export const LaunchPathOutput = z.object({
+  title: z.string(),
+  reassurance: z.string().describe("Two honest sentences for someone who feels lost. Warm, no empty promises or guarantees."),
+  summary: z.string().describe("What this path does, in everyday words"),
+  phases: z.array(z.object({
+    name: z.string(),
+    goal: z.string(),
+    steps: z.array(z.object({
+      title: z.string().describe("A specific action starting with a verb"),
+      explanation: z.string().describe("What this means in everyday words"),
+      why_it_matters: z.string(),
+      exact_steps: z.array(z.string()).describe("What to do, click by click or sentence by sentence"),
+      time_needed: z.string(),
+      done_when: z.string().describe("How they'll know this is finished"),
+      related_module: RelatedModule,
+      due_in_days: z.number(),
+      terms: z.array(z.object({ term: z.string(), meaning: z.string() })).describe("Any marketing word used here, explained simply. Empty if none."),
+    })),
+  })),
+  ignore_for_now: z.array(z.object({ thing: z.string(), why: z.string() })).describe("Things beginners feel they should do but can safely skip at this stage"),
+  assumptions: z.array(z.string()),
+});
+
 export const AnalyticsOutput = z.object({
   summary: z.string(),
   wins: z.array(z.string()),

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Globe, LayoutDashboard } from "lucide-react";
+import { ArrowRight, Globe, LayoutDashboard, Rocket } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Logo } from "@/components/logo";
@@ -13,7 +13,7 @@ import { ErrorNote, PreviewBanner, WorkflowProgress } from "./primitives";
 type Summary = { summary: string; positioning_read: string; known_gaps: string[]; next_action: { title: string; why: string; module: string } };
 
 /** The moment after onboarding: writes the first business summary, then points to the most useful next step. */
-export function OnboardingWelcome({ name, websiteUrl, existing }: { name: string; websiteUrl: string | null; existing: { summary: Summary; isFallback: boolean } | null }) {
+export function OnboardingWelcome({ name, websiteUrl, beginner, existing }: { name: string; websiteUrl: string | null; beginner: boolean; existing: { summary: Summary; isFallback: boolean } | null }) {
   const router = useRouter();
   const workflow = useWorkflow("business_summary");
   const started = useRef(false);
@@ -55,12 +55,17 @@ export function OnboardingWelcome({ name, websiteUrl, existing }: { name: string
                   <p className="mt-2 text-[0.9375rem] font-medium">{output.next_action.title}</p>
                   <p className="text-muted-foreground mt-1 text-[0.8125rem] leading-relaxed">{output.next_action.why}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {websiteUrl && (
+                    {beginner && (
+                      <Button onClick={() => router.push("/app/launch")}>
+                        <Rocket /> Show me where to start
+                      </Button>
+                    )}
+                    {websiteUrl && !beginner && (
                       <Button onClick={() => router.push(`/app/intelligence?url=${encodeURIComponent(websiteUrl)}`)}>
                         <Globe /> Audit my website
                       </Button>
                     )}
-                    <Button variant={websiteUrl ? "outline" : "default"} onClick={() => router.push("/app")}>
+                    <Button variant={websiteUrl || beginner ? "outline" : "default"} onClick={() => router.push("/app")}>
                       <LayoutDashboard /> Go to dashboard
                     </Button>
                   </div>

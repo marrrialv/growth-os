@@ -18,7 +18,7 @@ const site: SiteFacts = { fetchedAt: "2026-01-01T00:00:00Z", home: extractFacts(
 
 const business = {
   id: "b", workspace_id: "w", name: "Fern House", website_url: "https://fern.example", business_model: "ecommerce", description: "Shelves", products: "Shelves",
-  target_audience: "Small-space renters", main_goal: "More orders", stage: "early", challenges: [], performance_notes: "", model_answers: {}, positioning: "", ai_summary: null, next_action: null, updated_at: "",
+  target_audience: "Small-space renters", main_goal: "More orders", stage: "early", marketing_experience: "beginner", challenges: [], performance_notes: "", model_answers: {}, positioning: "", ai_summary: null, next_action: null, updated_at: "",
 } as BusinessProfile;
 
 const env = { db: {} as RunEnv["db"], workspaceId: "w", userId: "u", business, plan: "agency" } as RunEnv;
@@ -28,6 +28,8 @@ const cases: Record<string, [unknown, unknown]> = {
   business_summary: [{}, undefined],
   website_audit: [{ url: "https://fern.example" }, site],
   marketing_generate: [{ assetType: "social_posts" }, undefined],
+  content_plan: [{ platforms: ["Instagram", "TikTok"], postsPerWeek: 5, canMake: ["No face on camera"] }, undefined],
+  launch_path: [{ status: "idea" }, undefined],
   strategist_chat: [{ threadId: null, message: "What now?" }, { threadId: "t", history: [] }],
   pricing_advisor: [{ mode: "review" }, site],
   retention_optimizer: [{ mode: "welcome" }, null],
@@ -174,5 +176,66 @@ describe("logo cloud claims", () => {
     for (const platform of ["Instagram", "TikTok", "Facebook", "X", "YouTube", "LinkedIn", "Pinterest", "Threads", "Snapchat", "Reddit", "Substack", "Shopify", "WordPress"]) {
       expect(PLATFORMS).toContain(platform);
     }
+  });
+});
+
+describe("content plan", () => {
+  const input = WORKFLOWS.content_plan.input.parse({ platforms: ["Instagram", "TikTok"], postsPerWeek: 5, canMake: ["No face on camera"] });
+  const plan = WORKFLOWS.content_plan.fallback(input, undefined, env);
+
+  it("creates the number of posts requested, on the chosen platforms", () => {
+    expect(plan.posts).toHaveLength(5);
+    expect(new Set(plan.posts.map((p: { platform: string }) => p.platform))).toEqual(new Set(["Instagram", "TikTok"]));
+  });
+
+  it("gives each post a point of view, structure, image direction, caption and to-do list", () => {
+    for (const post of plan.posts) {
+      expect(post.pov.perspective).toBeTruthy();
+      expect(post.pov.how_to_do_it).toBeTruthy();
+      expect(post.structure.length).toBeGreaterThan(1);
+      expect(post.visuals.image_direction).toBeTruthy();
+      expect(post.writing.caption).toBeTruthy();
+      expect(post.checklist.length).toBeGreaterThan(2);
+    }
+  });
+
+  it("doesn't ask camera-shy people to appear on camera", () => {
+    const video = plan.posts.find((p: { format: string }) => p.format === "Short video");
+    expect(video.pov.perspective).toMatch(/over-the-shoulder/i);
+  });
+
+  it("requires a platform", () => {
+    expect(WORKFLOWS.content_plan.input.safeParse({ platforms: [] }).success).toBe(false);
+  });
+});
+
+describe("launch path", () => {
+  const path = WORKFLOWS.launch_path.fallback(WORKFLOWS.launch_path.input.parse({ status: "building" }), undefined, env);
+  const steps = path.phases.flatMap((p: { steps: unknown[] }) => p.steps);
+
+  it("gives every step exact actions and a clear finish line", () => {
+    expect(steps.length).toBeGreaterThanOrEqual(6);
+    for (const step of steps) {
+      expect(step.exact_steps.length).toBeGreaterThan(1);
+      expect(step.done_when).toBeTruthy();
+      expect(step.explanation).toBeTruthy();
+    }
+  });
+
+  it("schedules steps in order, and says what to ignore", () => {
+    const due = steps.map((s: { due_in_days: number }) => s.due_in_days);
+    expect(due).toEqual([...due].sort((a, b) => a - b));
+    expect(path.ignore_for_now.length).toBeGreaterThan(1);
+  });
+
+  it("makes the launch path a beginner's first suggested step", () => {
+    const summary = WORKFLOWS.business_summary.fallback({}, undefined, env);
+    expect(summary.next_action.module).toBe("launch");
+  });
+});
+
+describe("beginner guidance", () => {
+  it("is part of the instructions every workflow receives", () => {
+    for (const workflow of Object.values(WORKFLOWS)) expect(workflow.system).toMatch(/new to marketing/i);
   });
 });

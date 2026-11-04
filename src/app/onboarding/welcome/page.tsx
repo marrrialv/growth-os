@@ -11,6 +11,7 @@ export default async function WelcomePage() {
     <OnboardingWelcome
       name={business!.name}
       websiteUrl={business!.website_url}
+      beginner={business!.marketing_experience === "beginner"}
       existing={
         summary && business!.next_action
           ? {

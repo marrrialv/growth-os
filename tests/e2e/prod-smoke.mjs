@@ -17,6 +17,7 @@ await page.fill("#email", `prod-${Date.now()}@example.com`);
 await page.fill("#password", "password123");
 await page.getByRole("button", { name: "Create account" }).click();
 await page.waitForURL("**/onboarding");
+await page.getByRole("button", { name: "I already have a business running" }).click();
 await page.fill("#name", "Prod Co");
 await page.getByRole("button", { name: "SaaS / software" }).click();
 await page.getByRole("button", { name: "Continue" }).click();

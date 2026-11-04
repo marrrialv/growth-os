@@ -25,7 +25,8 @@ export const businessSummary = defineWorkflow({
   system: `${BASE_RULES}
 
 Task: Summarize this business back to its owner so they can see it has been understood, point out what information is missing, and choose the single most useful next action inside Growth OS.
-Modules available for next_action: intelligence (website audit), marketing, strategist, pricing, retention, conversion, competitors, analytics, planner.
+Modules available for next_action: launch (a plain-English roadmap for new businesses), content (what to post and how to make it), intelligence (website audit), marketing, strategist, pricing, retention, conversion, competitors, analytics, planner.
+If the owner is new to marketing, the next action is the launch module.
 If a website URL exists and no audit has been run, the next action is almost always a website audit.`,
   prompt: () => "Write the summary, your read of their positioning, the known gaps, and the next action.",
   fallback: (_i, _e, { business }) => {
@@ -45,7 +46,9 @@ If a website URL exists and no audit has been run, the next action is almost alw
       summary: `${parts.join(" ")}. ${business.description}`.trim(),
       positioning_read: "Not assessed. An AI provider is needed for this. This text simply restates your profile.",
       known_gaps: gaps,
-      next_action: business.website_url
+      next_action: business.marketing_experience === "beginner"
+        ? { title: "Build your Launch Path", why: "You don't need to know anything about marketing. It lays out what to do first, step by step, in plain English.", module: "launch" as const }
+        : business.website_url
         ? { title: "Run a website audit", why: "It reads your live site and gives every other module real observations to work from.", module: "intelligence" as const }
         : { title: "Create your first growth plan", why: "With no website on file, a short plan is the quickest way to turn your goal into tasks.", module: "planner" as const },
     };

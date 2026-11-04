@@ -3,6 +3,7 @@ import { Eyebrow, Marquee, Reveal, Scramble } from "@/components/marketing/fx";
 import { Hero } from "@/components/marketing/hero";
 import { PricingCards } from "@/components/marketing/pricing-cards";
 import { Bento } from "@/components/marketing/sections/bento";
+import { BlueprintDemo } from "@/components/marketing/sections/blueprint-demo";
 import { ChatDemo } from "@/components/marketing/sections/chat-demo";
 import { ContextTerminal } from "@/components/marketing/sections/context-terminal";
 import { DragDemo } from "@/components/marketing/sections/drag-demo";
@@ -10,6 +11,7 @@ import { FinalCta } from "@/components/marketing/sections/final-cta";
 import { GrowToy } from "@/components/marketing/sections/grow-toy";
 import { Honesty } from "@/components/marketing/sections/honesty";
 import { LogoCloud } from "@/components/marketing/sections/logo-cloud";
+import { LostSection } from "@/components/marketing/sections/lost-section";
 import { Orbit } from "@/components/marketing/sections/orbit";
 import { ProductWindow } from "@/components/marketing/sections/product-window";
 import { Receipt } from "@/components/marketing/sections/receipt";
@@ -53,6 +55,8 @@ export default function HomePage() {
           </div>
         </section>
 
+        <LostSection />
+
         <Scanner />
 
         <section className="mx-auto max-w-6xl px-5 py-28 md:px-8 md:py-44">
@@ -82,6 +86,11 @@ export default function HomePage() {
               Growth OS writes drafts for these platforms, and you publish them. It doesn&apos;t connect to or post on them yet. Logos belong to their owners, and Growth OS isn&apos;t affiliated with or endorsed by them.
             </p>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pt-28 md:px-8 md:pt-44">
+          <Heading eyebrow="Content Planner" title="Never wonder what to post again." body="Not just &quot;post more&quot;. You get the exact idea, the point of view, what to photograph or film, the words for every slide, and a to-do list. Tap through this example." />
+          <Reveal className="mt-12"><BlueprintDemo /></Reveal>
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-28 md:px-8 md:py-44">

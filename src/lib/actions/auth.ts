@@ -74,7 +74,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     await setLocalSession(result.userId);
   }
   await sendEmail({ to: email, ...welcomeEmail(fullName) });
-  redirect("/onboarding");
+  redirect(form.get("path") === "beginner" ? "/onboarding?path=beginner" : "/onboarding");
 }
 
 export async function signOut() {
