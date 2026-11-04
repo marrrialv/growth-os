@@ -23,7 +23,7 @@ export const ASSET_TYPES = [
 export const ASSET_GROUPS = ["Social & content", "Advertising", "Email", "Website", "Campaigns"] as const;
 
 export const TONES = ["Clear and direct", "Warm and personal", "Confident and expert", "Playful", "Premium and restrained", "Bold and contrarian"];
-export const PLATFORMS = ["Any", "LinkedIn", "Instagram", "X", "TikTok", "YouTube", "Facebook", "Email", "Google", "Website", "Newsletter"];
+export const PLATFORMS = ["Any", "LinkedIn", "Instagram", "X", "Threads", "TikTok", "YouTube", "Facebook", "Pinterest", "Snapchat", "Reddit", "Email", "Newsletter", "Substack", "Google", "Website", "WordPress", "Shopify"];
 
 export type StudioMode = { id: string; label: string; hint: string; instruction: string };
 

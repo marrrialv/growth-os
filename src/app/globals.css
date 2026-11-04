@@ -289,6 +289,18 @@
     transform-origin: center;
     animation: blink 5.2s infinite;
   }
+  .blob-drift {
+    animation: drift 16s ease-in-out infinite;
+  }
+  .blob-drift-alt {
+    animation-duration: 21s;
+    animation-direction: reverse;
+  }
+  .grain {
+    opacity: 0.32;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
   .float-slow {
     animation: float 6s ease-in-out infinite;
   }
@@ -366,6 +378,18 @@
   }
   50% {
     transform: translateY(-10px);
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(9%, -7%) scale(1.14);
+  }
+  66% {
+    transform: translate(-6%, 8%) scale(0.92);
   }
 }
 @keyframes orbit {

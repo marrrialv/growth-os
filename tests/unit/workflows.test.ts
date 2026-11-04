@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { describe, expect, it } from "vitest";
 import { VIEWS, toMarkdown } from "@/lib/ai/views";
@@ -159,5 +160,19 @@ describe("public credit list", () => {
     const listed = Object.fromEntries(WORKFLOW_CREDITS.map((w) => [w.id, w.credits]));
     const real = Object.fromEntries(Object.values(WORKFLOWS).map((w) => [w.id, w.credits]));
     expect(listed).toEqual(real);
+  });
+});
+
+describe("logo cloud claims", () => {
+  it("only names formats that Marketing Studio really offers", async () => {
+    const { ASSET_TYPES, PLATFORMS } = await import("@/lib/ai/catalog");
+    const source = readFileSync("src/components/marketing/sections/logo-cloud.tsx", "utf8");
+    const labels = [...source.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
+    const formats: string[] = ASSET_TYPES.map((a) => a.label);
+    const aliases: Record<string, string> = { "Social posts": "Social media posts", "Video scripts": "Video script", "Email sequences": "Email sequence", Newsletters: "Newsletter" };
+    for (const label of labels) expect(formats).toContain(aliases[label] ?? label);
+    for (const platform of ["Instagram", "TikTok", "Facebook", "X", "YouTube", "LinkedIn", "Pinterest", "Threads", "Snapchat", "Reddit", "Substack", "Shopify", "WordPress"]) {
+      expect(PLATFORMS).toContain(platform);
+    }
   });
 });

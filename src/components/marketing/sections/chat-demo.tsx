@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView } from "motion/react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Check, ListPlus, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Sprout } from "@/components/sprout";

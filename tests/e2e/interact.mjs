@@ -19,6 +19,22 @@ const b = await pupil.evaluate((e) => e.style.transform);
 if (!a || a === b) throw new Error(`pupils did not move: ${a} / ${b}`);
 ok("sprout tracks the cursor");
 
+// Logo cloud: logos land around Sprout, and hovering one shows what it writes.
+const logo = page.getByRole("button", { name: "TikTok: Short-form video hooks" });
+await logo.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+await page.waitForTimeout(2600);
+const logoBox = await logo.boundingBox();
+await page.mouse.move(logoBox.x + logoBox.width / 2, logoBox.y + logoBox.height / 2, { steps: 6 });
+await page.getByText("TikTok: Short-form video hooks").waitFor();
+const spread = await page.evaluate(() => {
+  const boxes = ["Instagram", "YouTube", "Google Ads", "Mailchimp"].map((n) => document.querySelector(`button[aria-label^="${n}:"]`).getBoundingClientRect());
+  return Math.max(...boxes.map((b) => b.left)) - Math.min(...boxes.map((b) => b.left));
+});
+if (spread < 300) throw new Error(`logos did not spread out: ${spread}`);
+await shot(page, "logo-cloud");
+await page.mouse.move(20, 20);
+ok("logo cloud lands and responds to hover");
+
 // Drag a recommendation onto the board.
 const card = page.locator("[class*='cursor-grab']", { hasText: "Rewrite the homepage headline" });
 await card.scrollIntoViewIfNeeded();
@@ -40,7 +56,7 @@ await page.getByText("Sprout approves").waitFor();
 ok("add button works, empty state shows");
 
 // Studio tone changes the copy.
-await page.getByRole("button", { name: "Google ad" }).click();
+await page.getByRole("button", { name: "Google ad", exact: true }).click();
 await page.getByRole("button", { name: "Bold" }).click();
 await page.getByText("Your Wall Can Do More").waitFor();
 ok("studio format and tone");
@@ -75,6 +91,8 @@ await browser.close();
 const rb = await chromium.launch({ channel: "chrome", headless: true });
 const ctx = await rb.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 const rp = await ctx.newPage();
+const reducedErrors = [];
+rp.on("pageerror", (e) => reducedErrors.push(e.message.slice(0, 200)));
 await rp.goto(`${BASE}/`, { waitUntil: "load" });
 await rp.waitForTimeout(1500);
 await rp.getByText("Your Wall Can Do More").count();
@@ -84,4 +102,6 @@ ok("reduced motion: chat shows immediately");
 const moving = await rp.evaluate(() => getComputedStyle(document.querySelector(".marquee")).animationName);
 if (moving !== "none") throw new Error("marquee still animates with reduced motion");
 ok("reduced motion: marquee stopped");
+if (reducedErrors.length) throw new Error(`reduced motion page errors: ${reducedErrors.join(" | ")}`);
+ok("reduced motion: no page errors");
 await rb.close();

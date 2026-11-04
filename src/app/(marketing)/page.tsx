@@ -9,6 +9,7 @@ import { DragDemo } from "@/components/marketing/sections/drag-demo";
 import { FinalCta } from "@/components/marketing/sections/final-cta";
 import { GrowToy } from "@/components/marketing/sections/grow-toy";
 import { Honesty } from "@/components/marketing/sections/honesty";
+import { LogoCloud } from "@/components/marketing/sections/logo-cloud";
 import { Orbit } from "@/components/marketing/sections/orbit";
 import { ProductWindow } from "@/components/marketing/sections/product-window";
 import { Receipt } from "@/components/marketing/sections/receipt";
@@ -65,6 +66,21 @@ export default function HomePage() {
               <Heading eyebrow="Growth Strategist" title="Ask it anything. It already knows your business." body="Answers take a position, explain the trade-offs and state their assumptions. Any recommendation becomes a task in one click." />
             </div>
             <Reveal delay={0.1}><ChatDemo /></Reveal>
+          </div>
+        </section>
+
+        <section className="relative overflow-hidden pt-28 pb-10 md:pt-44 md:pb-16">
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            <div className="blob-drift absolute top-[22%] -left-[12%] size-[38rem] rounded-full bg-[radial-gradient(circle,rgb(184,242,78,0.3),transparent_66%)]" />
+            <div className="blob-drift blob-drift-alt absolute -right-[12%] bottom-[2%] size-[40rem] rounded-full bg-[radial-gradient(circle,rgb(255,138,61,0.26),transparent_66%)]" />
+            <div className="grain absolute inset-0" />
+          </div>
+          <div className="relative px-5 md:px-8">
+            <Heading center eyebrow="Everywhere your customers are" title="Write for every platform, from one brain." body="Growth OS knows each format and its limits, and starts from what it already knows about your business. Hover a logo to see what it writes." />
+            <Reveal className="mt-6 md:mt-10"><LogoCloud /></Reveal>
+            <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-center font-mono text-[0.6875rem] leading-relaxed">
+              Growth OS writes drafts for these platforms, and you publish them. It doesn&apos;t connect to or post on them yet. Logos belong to their owners, and Growth OS isn&apos;t affiliated with or endorsed by them.
+            </p>
           </div>
         </section>
 
