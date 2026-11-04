@@ -27,12 +27,12 @@ export function LostSection() {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const stage = useRef<HTMLDivElement>(null);
-  // Desktop pins the section and scrubs through it. Phones scroll normally, so the path plays as it crosses the screen.
+  // Roomy screens pin the section and scrub through it. Phones and short windows scroll normally, so the path plays as it crosses the screen.
   const pinned = useScroll({ target: ref, offset: ["start start", "end end"] });
   const inline = useScroll({ target: stage, offset: ["start 0.9", "end 0.5"] });
   const isDesktop = useMotionValue(1);
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 768px)");
+    const query = window.matchMedia("(min-width: 768px) and (min-height: 780px)");
     const update = () => isDesktop.set(query.matches ? 1 : 0);
     update();
     query.addEventListener("change", update);
@@ -51,8 +51,8 @@ export function LostSection() {
   const stepsReached = Math.floor(((shown - 0.3) / 0.62) * STEPS.length + 0.5);
 
   return (
-    <section id="start-here" ref={ref} className="relative h-auto scroll-mt-20 md:h-[280vh]">
-      <div className="flex items-center overflow-hidden py-16 md:sticky md:top-0 md:h-dvh md:py-0 md:pt-20">
+    <section id="start-here" ref={ref} className="pin:h-[280vh] relative h-auto scroll-mt-20">
+      <div className="pin:sticky pin:top-0 pin:h-dvh pin:py-0 pin:pt-20 flex items-center overflow-hidden py-16">
         <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
           <div className="max-w-4xl">
             <Eyebrow>Just launching?</Eyebrow>
