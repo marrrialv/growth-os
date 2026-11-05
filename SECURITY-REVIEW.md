@@ -53,6 +53,9 @@ Growth OS has baseline protections, but **it hasn't had a full security review a
 - Optional Playwright rendering (off by default) validates request URLs but not the addresses the browser's DNS resolves. Don't enable it without network-level egress controls.
 - Consider per-workspace limits on fetches and a robots.txt policy.
 
+**Consent records**
+- Terms acceptance is stored on `profiles`, which people can update for themselves. Consider making those two columns server-only if you ever need them as evidence.
+
 **Web platform**
 - The CSP allows inline scripts because Next.js needs them without nonces. Consider moving to nonces.
 - `connect-src` lists Supabase, PostHog and Sentry domains. Narrow it to your real hosts.

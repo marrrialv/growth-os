@@ -21,6 +21,7 @@ import {
   Globe,
   LayoutDashboard,
   Library,
+  LifeBuoy,
   ListChecks,
   LogOut,
   Menu,
@@ -419,6 +420,7 @@ function UserMenu({ user }: { user: { email: string; fullName: string } }) {
         <DropdownMenuItem onClick={() => router.push("/app/settings?tab=profile")}><User className="size-3.5" /> Profile</DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push("/app/tasks")}><FolderKanban className="size-3.5" /> My work</DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.push("/app/settings")}><Settings className="size-3.5" /> Settings</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.push("/support")}><LifeBuoy className="size-3.5" /> Help and support</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => void signOut()}><LogOut className="size-3.5" /> Log out</DropdownMenuItem>
       </DropdownMenuContent>

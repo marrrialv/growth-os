@@ -34,6 +34,7 @@ await step("owner signs up and onboards", async () => {
   await page.fill("#fullName", "Olive Owner");
   await page.fill("#email", ownerEmail);
   await page.fill("#password", "password123");
+  await page.check("#terms");
   await button("Create account").click();
   await page.waitForURL("**/onboarding", { timeout: 90000 });
   await button("I already have a business running").click();
@@ -251,6 +252,7 @@ await step("the viewer signs up from the invitation and joins", async () => {
   await viewer.fill("#fullName", "Vic Viewer");
   await viewer.fill("#email", viewerEmail);
   await viewer.fill("#password", "password123");
+  await viewer.check("#terms");
   await viewer.waitForTimeout(800);
   await viewer.getByRole("button", { name: "Create account" }).click();
   await viewer.waitForURL("**/invite/**", { timeout: 90000 });

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getAdminDb } from "@/lib/db";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
 import { sendEmail, welcomeEmail } from "@/lib/email";
+import { LEGAL } from "@/lib/legal";
 import { allowRequest, clientIp } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LOCAL_SESSION_COOKIE, createSessionToken, localSignIn, localSignUp } from "@/lib/auth/local";
@@ -21,6 +22,10 @@ const Credentials = z.object({
 function safeNext(value: FormDataEntryValue | null) {
   const next = typeof value === "string" ? value : "";
   return /^\/invite\/[\w-]{20,200}$/.test(next) ? next : null;
+}
+
+async function recordTermsAcceptance(userId: string) {
+  await getAdminDb().update("profiles", { id: userId }, { terms_version: LEGAL.termsVersion, terms_accepted_at: new Date().toISOString() });
 }
 
 async function setLocalSession(userId: string) {
@@ -68,6 +73,8 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     fullName: form.get("fullName"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  // Checked here as well as in the form, because a browser check can be skipped.
+  if (form.get("terms") !== "on") return { error: "Please accept the Terms of Service to create your account." };
   const { email, password, fullName } = parsed.data;
   if (!(await allowRequest(`signup:ip:${await clientIp()}`, 10, 3600))) {
     return { error: "Too many attempts. Please wait a while and try again." };
@@ -81,10 +88,12 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
       options: { data: { full_name: fullName }, emailRedirectTo: `${publicEnv.appUrl}/auth/callback${safeNext(form.get("next")) ? `?next=${encodeURIComponent(safeNext(form.get("next"))!)}` : ""}` },
     });
     if (error) return { error: "We couldn't create that account. Try a different email or log in." };
+    if (data.user) await recordTermsAcceptance(data.user.id);
     if (!data.session) return { message: "Check your email to confirm your account, then log in." };
   } else {
     const result = await localSignUp(email, password, fullName);
     if ("error" in result) return { error: result.error };
+    await recordTermsAcceptance(result.userId);
     await setLocalSession(result.userId);
   }
   await sendEmail({ to: email, ...welcomeEmail(fullName) });

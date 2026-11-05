@@ -1,5 +1,6 @@
 "use server";
 
+import { contactLine } from "@/lib/legal";
 import { releaseWorkspaceResources } from "@/lib/workspace-cleanup";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -80,7 +81,7 @@ export async function deleteAccount(confirmation: string): Promise<ActionResult>
       if (!key) throw new ActionError("Account deletion isn't configured on this server.");
       const admin = createClient(publicEnv.supabaseUrl, key, { auth: { persistSession: false } });
       const { error } = await admin.auth.admin.deleteUser(user.id);
-      if (error) throw new ActionError("We couldn't delete your account. Please contact support.");
+      if (error) throw new ActionError(`We couldn't delete your account. ${contactLine()}`);
       const supabase = await createSupabaseServerClient();
       await supabase.auth.signOut();
     } else {

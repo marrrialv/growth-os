@@ -15,6 +15,7 @@ await page.goto(`${BASE}/signup`, { waitUntil: "networkidle" });
 await page.fill("#fullName", "Prod Check");
 await page.fill("#email", `prod-${Date.now()}@example.com`);
 await page.fill("#password", "password123");
+if (await page.locator("#terms").count()) await page.check("#terms");
 await page.getByRole("button", { name: "Create account" }).click();
 await page.waitForURL("**/onboarding");
 await page.getByRole("button", { name: "I already have a business running" }).click();

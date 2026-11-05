@@ -80,4 +80,4 @@ Set `CRON_SECRET` so scheduled sync and automations can run. See `docs/OPERATION
 
 ## Status
 
-`docs/PRODUCT-STATUS.md` lists what's built, what still needs a live test, and what isn't built. **Growth OS isn't production-ready yet**: the list of what's needed before launch is at the end of that file.
+`docs/PRODUCT-STATUS.md` lists what's built, what still needs a live test, and what isn't built. **Growth OS isn't production-ready yet.** Follow `docs/LAUNCH.md` to launch, and run `npm run launch:check` to see which settings are missing.

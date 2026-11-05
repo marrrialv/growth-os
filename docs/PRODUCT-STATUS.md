@@ -137,6 +137,16 @@ The living record of what's built, what's left, and what needs credentials.
 - [x] Workspace deletion cancels the Stripe subscription and removes stored files
 - [~] Invoices, upgrades, downgrades and cancellation through Stripe (needs Stripe test keys; webhook logic is unit tested)
 
+### Launch basics
+- [x] Terms and privacy pages, written to match how the product works, with blanks visibly bracketed and a draft notice
+- [ ] Legal review of those pages (needs a lawyer)
+- [x] Terms accepted at signup, enforced on the server, with the version and date recorded
+- [x] Support page, help link in the app, and support email on error messages (needs `NEXT_PUBLIC_SUPPORT_EMAIL`)
+- [x] Analytics only starts after consent, and session recording is off
+- [x] App icon, social sharing image, friendly 404 and error pages
+- [x] `npm run launch:check` and a step-by-step guide in `docs/LAUNCH.md`
+- [ ] Data export beyond report exports (privacy requests are handled by email for now)
+
 ### Engineering
 - [x] CSP, HSTS, robots, sitemap and social metadata
 - [x] Unit, RLS, automation, webhook and provider tests, plus browser walkthroughs
@@ -144,13 +154,4 @@ The living record of what's built, what's left, and what needs credentials.
 
 ## Before launch
 
-These need you, because they involve accounts, credentials or decisions:
-
-1. **Supabase project:** apply migrations and rerun the RLS checks there.
-2. **Anthropic API key:** run each workflow and review real output, including the new scopes.
-3. **Stripe test mode:** products, prices, webhook, a real checkout, a failed payment and a cancellation. Replace the placeholder prices.
-4. **Google and Shopify apps:** create them, complete their review processes, and test each connection.
-5. **`INTEGRATION_ENCRYPTION_KEY` and `CRON_SECRET`:** set strong values before storing any real credentials. The app refuses the development key in production.
-6. **Independent security review:** see `SECURITY-REVIEW.md`.
-7. **Legal:** terms, privacy policy and a data processing position. Pages marked as placeholders aren't legal text.
-8. **Backups:** confirm restore works, using `docs/OPERATIONS.md`.
+Follow `docs/LAUNCH.md`, and run `npm run launch:check` to see which settings are still missing.

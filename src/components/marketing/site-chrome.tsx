@@ -1,6 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/cookie-consent";
 import { Logo } from "@/components/logo";
+import { LEGAL, analyticsEnabled } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
 /** The signature primary action: a label with the arrow set in its own inset box. */
@@ -65,6 +67,7 @@ export function SiteFooter() {
   const columns = [
     { title: "Product", links: [["Features", "/features"], ["Pricing", "/pricing"], ["FAQ", "/#faq"]] },
     { title: "Get started", links: [["Create an account", "/signup"], ["Log in", "/login"]] },
+    { title: "Help and legal", links: [["Help and support", "/support"], ["Terms of Service", "/terms"], ["Privacy Policy", "/privacy"]] },
   ];
   return (
     <footer className="border-t">
@@ -75,7 +78,7 @@ export function SiteFooter() {
             A growth workspace for online businesses. Understand what&apos;s holding you back, then do something about it.
           </p>
         </div>
-        <div className="flex gap-16">
+        <div className="flex flex-wrap gap-x-16 gap-y-8">
           {columns.map((column) => (
             <div key={column.title}>
               <p className="section-label">{column.title}</p>
@@ -85,13 +88,14 @@ export function SiteFooter() {
                     <Link href={href} className="text-sm transition-colors hover:text-primary">{label}</Link>
                   </li>
                 ))}
+                {column.title === "Help and legal" && analyticsEnabled && <li><CookieSettingsLink className="text-sm transition-colors hover:text-primary" /></li>}
               </ul>
             </div>
           ))}
         </div>
       </div>
       <div className="text-muted-foreground mx-auto max-w-6xl border-t px-5 py-5 text-xs md:px-8">
-        © {new Date().getFullYear()} Growth OS
+        © {new Date().getFullYear()} {LEGAL.company.startsWith("[") ? "Growth OS" : LEGAL.company}
       </div>
     </footer>
   );

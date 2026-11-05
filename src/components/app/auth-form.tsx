@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type AuthState, signIn, signUp } from "@/lib/actions/auth";
@@ -15,7 +15,16 @@ export function AuthForm({ mode, localMode, beginner, next }: { mode: "login" | 
       <p className="text-muted-foreground mt-2 text-sm">
         {mode === "login" ? "Log in to your workspace." : beginner ? "No marketing experience needed. We'll tell you exactly where to start." : "Free to start. No credit card needed."}
       </p>
-      <form action={action} className="mt-7 space-y-3.5">
+      <form
+        action={action}
+        // React clears a form after its action runs. Submitting this way keeps what people typed if there's an error.
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          startTransition(() => action(data));
+        }}
+        className="mt-7 space-y-3.5"
+      >
         {beginner && <input type="hidden" name="path" value="beginner" />}
         {next && <input type="hidden" name="next" value={next} />}
         {mode === "signup" && (
@@ -34,6 +43,14 @@ export function AuthForm({ mode, localMode, beginner, next }: { mode: "login" | 
           {mode === "signup" && <p className="text-muted-foreground text-xs">At least 8 characters.</p>}
           {mode === "login" && <Link href="/forgot-password" className="text-muted-foreground hover:text-foreground block text-xs transition-colors">Forgot your password?</Link>}
         </div>
+        {mode === "signup" && (
+          <label htmlFor="terms" className="flex items-start gap-2.5 text-[0.8125rem] leading-snug">
+            <input id="terms" name="terms" type="checkbox" required className="accent-primary mt-0.5 size-4 shrink-0" />
+            <span className="text-muted-foreground">
+              I&apos;m 18 or over, and I agree to the <Link href="/terms" target="_blank" className="text-foreground underline underline-offset-2">Terms of Service</Link> and <Link href="/privacy" target="_blank" className="text-foreground underline underline-offset-2">Privacy Policy</Link>.
+            </span>
+          </label>
+        )}
         <AnimatePresence>
           {state.error && (
             <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="text-destructive text-[0.8125rem]" role="alert">

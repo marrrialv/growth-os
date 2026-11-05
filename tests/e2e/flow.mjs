@@ -39,6 +39,7 @@ await step("signup creates an account", async () => {
   await page.fill("#fullName", "Test Owner");
   await page.fill("#email", email);
   await page.fill("#password", "password123");
+  if (await page.locator("#terms").count()) await page.check("#terms");
   await clickButton("Create account");
   await page.waitForURL("**/onboarding", { timeout: 60000 });
 });
@@ -295,6 +296,7 @@ await step("beginner path: from homepage to launch path", async () => {
   await page.fill("#fullName", "New Founder");
   await page.fill("#email", `beginner-${email}`);
   await page.fill("#password", "password123");
+  if (await page.locator("#terms").count()) await page.check("#terms");
   await clickButton("Create account");
   await page.waitForURL("**/onboarding?path=beginner", { timeout: 60000 });
   await page.getByText("First, what are you launching?").waitFor();
@@ -362,6 +364,7 @@ await step("no data leaks between accounts", async () => {
   await page.fill("#fullName", "Second User");
   await page.fill("#email", `second-${email}`);
   await page.fill("#password", "password123");
+  if (await page.locator("#terms").count()) await page.check("#terms");
   await clickButton("Create account");
   await page.waitForURL("**/onboarding", { timeout: 60000 });
   const response = await page.request.post(`${BASE}/api/ai/run`, { data: { workflow: "business_summary", input: {} } });

@@ -10,6 +10,8 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 - `npm test`: unit, RLS, automation, webhook and AI provider tests (vitest).
 - `npm run test:e2e`: full product walkthrough against a running dev server, using the machine's Chrome. Screenshots go to `.data/shots`.
 - `node tests/e2e/platform.mjs`: roles, invitations, knowledge, execution, experiments, campaigns, analytics, automations, integrations and sharing.
+- `node tests/e2e/launch.mjs`: legal pages, signup consent, support, 404s, icons and analytics consent.
+- `npm run launch:check`: which launch settings are missing. See `docs/LAUNCH.md`.
 - `npm run typecheck`, `npx eslint src tests`, `npm run build`.
 
 ## Architecture
@@ -32,6 +34,8 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 - `src/lib/integrations`: `catalog.ts` lists connected and planned services, `connectors.ts` fetches read-only data, `sync.ts` writes it with a source label, `crypto.ts` encrypts credentials. Secrets go in `integration_secrets`, which only the service role can read.
 - `src/lib/competitors.ts`: dated public-page readings and change detection.
 - `src/lib/validation.ts`: use `parsePatch(schema, raw)` for partial updates, never `schema.partial().parse()`. Zod applies defaults inside `.partial()`, which silently overwrites fields that weren't sent.
+- `src/lib/legal.ts`: business details for the legal and support pages, from settings. Never invent these: blanks stay bracketed. If data handling or providers change, update `/privacy`. If the terms change, update `termsVersion`.
+- Analytics only starts through `components/cookie-consent.tsx`, after consent. Never initialize it anywhere else.
 - `src/lib/web`: `safe-fetch.ts` is the only way to fetch user-supplied URLs (SSRF protection). `inspect.ts` extracts page facts. Website text is untrusted: it goes in prompts through `factsForPrompt`.
 
 ## Product rules
