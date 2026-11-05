@@ -8,15 +8,16 @@ import { requireWorkspace } from "@/lib/workspace";
 export const metadata: Metadata = { title: "Marketing Studio" };
 
 export default async function MarketingPage({ searchParams }: { searchParams: Promise<{ asset?: string; campaign?: string }> }) {
-  const { db, workspace, plan, business } = await requireWorkspace();
+  const { db, workspace, plan, business, role } = await requireWorkspace();
   const header = <PageHeader title="Marketing Studio" description="Ads, emails, posts, scripts and campaign briefs that start from what Growth OS knows about your business." />;
   if (!planHasFeature(plan, "marketing")) {
-    return <>{header}<LockedModule feature="Marketing Studio" planName={minimumPlanFor("marketing").name} description="Generate, edit and export marketing in 17 formats, and organize it into campaigns." /></>;
+    return <>{header}<LockedModule feature="Marketing Studio" planName={minimumPlanFor("marketing").name} description="Generate, edit and export marketing in many formats, and organize it into campaigns." /></>;
   }
   const { asset: assetId, campaign } = await searchParams;
-  const [assets, campaigns] = await Promise.all([
+  const [assets, campaigns, templates] = await Promise.all([
     db.select<GeneratedAsset>("generated_assets", { where: { workspace_id: workspace.id, module: "marketing" }, order: [{ column: "created_at", ascending: false }], limit: 100 }),
     db.select<Campaign>("campaigns", { where: { workspace_id: workspace.id }, order: [{ column: "created_at", ascending: false }], limit: 50 }),
+    db.select<{ id: string; name: string; inputs: Record<string, string> }>("prompt_templates", { where: { workspace_id: workspace.id, module: "marketing" }, order: [{ column: "created_at", ascending: false }], limit: 50 }),
   ]);
   const activeCampaign = campaigns.some((c) => c.id === campaign) ? campaign! : null;
   const pool = activeCampaign ? assets.filter((a) => a.campaign_id === activeCampaign) : assets;
@@ -31,6 +32,8 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         campaigns={campaigns}
         activeCampaign={activeCampaign}
         defaultAudience={business?.target_audience ?? ""}
+        templates={templates}
+        canApprove={["owner", "admin", "manager"].includes(role)}
       />
     </>
   );

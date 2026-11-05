@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getSessionUser, type SessionUser } from "@/lib/auth";
 import { getAdminDb, getUserDb, type Db } from "@/lib/db";
-import type { BusinessProfile } from "@/lib/domain";
+import type { BusinessProfile, Role } from "@/lib/domain";
 import type { PlanId } from "@/lib/billing/plans";
 import { isoDate } from "@/lib/utils";
 
@@ -18,13 +18,15 @@ export type Subscription = {
   stripe_subscription_id: string | null;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  trial_ends_at: string | null;
+  payment_failed_at: string | null;
 };
 
 export type WorkspaceContext = {
   user: SessionUser;
   db: Db;
   workspace: Workspace;
-  role: "owner" | "admin" | "member";
+  role: Role;
   workspaces: Workspace[];
   business: BusinessProfile | null;
   subscription: Subscription;
@@ -71,8 +73,10 @@ export const loadWorkspaceContext = cache(async (): Promise<WorkspaceContext | "
     stripe_subscription_id: null,
     current_period_end: null,
     cancel_at_period_end: false,
+    trial_ends_at: null,
+    payment_failed_at: null,
   };
-  const active = sub.status === "active" || sub.status === "trialing" || sub.status === "past_due";
+  const active = ["active", "trialing", "past_due"].includes(sub.status);
   return {
     user,
     db,
@@ -94,11 +98,33 @@ export async function requireWorkspace(): Promise<WorkspaceContext> {
 }
 
 /** For server actions and route handlers: throws instead of redirecting. */
-export async function workspaceForAction(): Promise<WorkspaceContext> {
+export async function workspaceForAction(access: "edit" | "read" | "manage" | "admin" = "edit"): Promise<WorkspaceContext> {
   const ctx = await loadWorkspaceContext();
   if (ctx === "no-user") throw new ActionError("Please sign in again.");
   if (ctx === "no-workspace") throw new ActionError("Create a workspace first.");
+  if (access === "edit" && ctx.role === "viewer") throw new ActionError("You have view-only access to this workspace.");
+  if (access === "manage" && !["owner", "admin", "manager"].includes(ctx.role)) throw new ActionError("Only owners, admins and managers can do that.");
+  if (access === "admin" && !["owner", "admin"].includes(ctx.role)) throw new ActionError("Only owners and admins can do that.");
   return ctx;
+}
+
+/** Records what happened, for the workspace activity feed. Never fails the action that called it. */
+export async function logActivity(
+  ctx: Pick<WorkspaceContext, "user" | "workspace">,
+  entry: { action: string; summary: string; entityType?: string; entityId?: string; href?: string },
+) {
+  await getAdminDb()
+    .insert("activity_log", {
+      workspace_id: ctx.workspace.id,
+      actor_id: ctx.user.id,
+      actor_label: ctx.user.fullName || ctx.user.email,
+      action: entry.action,
+      entity_type: entry.entityType ?? "",
+      entity_id: entry.entityId ?? null,
+      summary: entry.summary,
+      href: entry.href ?? null,
+    })
+    .catch((error) => console.error("Activity log failed:", error.message));
 }
 
 export class ActionError extends Error {}

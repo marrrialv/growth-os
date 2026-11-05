@@ -18,6 +18,11 @@ const PRICING: Record<string, { input: number; output: number; cacheRead: number
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
 };
 
+/** One model per workflow if wanted, such as AI_MODEL_MARKETING_GENERATE, otherwise AI_MODEL, otherwise the default. */
+export function modelFor(workflowId: string) {
+  return process.env[`AI_MODEL_${workflowId.toUpperCase()}`] || serverEnv().aiModel;
+}
+
 export type ModelUsage = {
   model: string;
   inputTokens: number;
@@ -28,6 +33,7 @@ export type ModelUsage = {
 };
 
 export type ModelCall<O> = {
+  model?: string;
   system: string;
   context: string;
   prompt: string;
@@ -37,8 +43,24 @@ export type ModelCall<O> = {
   schema: z.ZodType<O>;
 };
 
-export async function callModel<O>(call: ModelCall<O>): Promise<{ output: O; usage: ModelUsage }> {
-  const model = serverEnv().aiModel;
+/** What any AI provider must do. To add one, implement this and add it to PROVIDERS; workflows don't change. */
+export type ModelProvider = {
+  call<O>(call: ModelCall<O>): Promise<{ output: O; usage: ModelUsage }>;
+};
+
+const PROVIDERS: Record<string, ModelProvider> = {
+  anthropic: { call: callAnthropic },
+};
+
+export function callModel<O>(call: ModelCall<O>) {
+  const name = process.env.AI_PROVIDER || "anthropic";
+  const provider = PROVIDERS[name];
+  if (!provider) throw new WorkflowError("The configured AI provider isn't available.", "provider");
+  return provider.call(call);
+}
+
+async function callAnthropic<O>(call: ModelCall<O>): Promise<{ output: O; usage: ModelUsage }> {
+  const model = call.model ?? serverEnv().aiModel;
   // Stable instructions first, so repeated requests reuse the prompt cache.
   const system: Anthropic.Beta.Messages.BetaTextBlockParam[] = [
     { type: "text", text: call.system, cache_control: { type: "ephemeral" } },

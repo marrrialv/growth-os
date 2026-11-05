@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type AuthState, signIn, signUp } from "@/lib/actions/auth";
 
-export function AuthForm({ mode, localMode, beginner }: { mode: "login" | "signup"; localMode: boolean; beginner?: boolean }) {
+export function AuthForm({ mode, localMode, beginner, next }: { mode: "login" | "signup"; localMode: boolean; beginner?: boolean; next?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "login" ? signIn : signUp, {});
   return (
     <div>
@@ -17,6 +17,7 @@ export function AuthForm({ mode, localMode, beginner }: { mode: "login" | "signu
       </p>
       <form action={action} className="mt-7 space-y-3.5">
         {beginner && <input type="hidden" name="path" value="beginner" />}
+        {next && <input type="hidden" name="next" value={next} />}
         {mode === "signup" && (
           <div className="space-y-1.5">
             <label htmlFor="fullName" className="text-[0.8125rem] font-medium">Your name</label>
@@ -31,6 +32,7 @@ export function AuthForm({ mode, localMode, beginner }: { mode: "login" | "signu
           <label htmlFor="password" className="text-[0.8125rem] font-medium">Password</label>
           <Input id="password" name="password" type="password" minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} required />
           {mode === "signup" && <p className="text-muted-foreground text-xs">At least 8 characters.</p>}
+          {mode === "login" && <Link href="/forgot-password" className="text-muted-foreground hover:text-foreground block text-xs transition-colors">Forgot your password?</Link>}
         </div>
         <AnimatePresence>
           {state.error && (
@@ -50,7 +52,7 @@ export function AuthForm({ mode, localMode, beginner }: { mode: "login" | "signu
       </form>
       <p className="text-muted-foreground mt-5 text-[0.8125rem]">
         {mode === "login" ? "New here? " : "Already have an account? "}
-        <Link href={mode === "login" ? "/signup" : "/login"} className="text-foreground font-medium underline-offset-4 hover:underline">
+        <Link href={`${mode === "login" ? "/signup" : "/login"}${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-foreground font-medium underline-offset-4 hover:underline">
           {mode === "login" ? "Create an account" : "Log in"}
         </Link>
       </p>

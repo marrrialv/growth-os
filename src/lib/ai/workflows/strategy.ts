@@ -6,6 +6,7 @@ import { defineWorkflow, WorkflowError } from "../types";
 import type { Competitor } from "@/lib/domain";
 import { PLANS, planHasFeature } from "@/lib/billing/plans";
 import { addDays, hostnameOf, isoDate, truncate } from "@/lib/utils";
+import { recordCompetitorSnapshot } from "@/lib/competitors";
 import { factsForPrompt, inspectSite, type SiteFacts } from "@/lib/web/inspect";
 import { FetchFailedError, UnsafeUrlError } from "@/lib/web/safe-fetch";
 
@@ -25,7 +26,7 @@ export const strategistChat = defineWorkflow<
   feature: "strategist",
   effort: "high",
   maxTokens: 16000,
-  scopes: ["profile", "goals", "audit", "competitors", "marketing", "recommendations", "metrics", "plan", "tasks", "documents"],
+  scopes: ["profile", "knowledge", "decisions", "goals", "audit", "competitors", "marketing", "recommendations", "experiments", "metrics", "plan", "tasks", "documents"],
   stages: ["Reviewing your audits, goals and metrics", "Thinking through the trade-offs", "Writing recommendations"],
   input: z.object({ threadId: z.string().uuid().nullable().default(null), message: z.string().trim().min(2).max(4000) }),
   output: StrategistOutput,
@@ -149,6 +150,7 @@ Task: Profile a competitor using only the supplied data from its public website.
       analyzed_at: new Date().toISOString(),
       is_fallback: env.isFallback,
     });
+    await recordCompetitorSnapshot(env.db, env.workspaceId, competitor, site);
     return { id: competitor.id, href: `/app/competitors?competitor=${competitor.id}`, notify: { title: `${competitor.name} analyzed` } };
   },
 });
@@ -222,7 +224,7 @@ export const growthPlan = defineWorkflow({
   feature: null,
   effort: "high",
   maxTokens: 20000,
-  scopes: ["profile", "goals", "audit", "recommendations", "marketing", "metrics", "tasks", "competitors"],
+  scopes: ["profile", "knowledge", "decisions", "goals", "audit", "recommendations", "experiments", "marketing", "metrics", "tasks", "competitors"],
   stages: ["Reviewing your goals, audits and metrics", "Choosing what matters most", "Breaking it into tasks", "Creating the project"],
   input: z.object({
     horizon: z.union([z.literal(7), z.literal(30), z.literal(90)]),
@@ -333,7 +335,7 @@ export const analyticsSummary = defineWorkflow({
   feature: "analytics_ai",
   effort: "medium",
   maxTokens: 8000,
-  scopes: ["profile", "goals", "metrics", "tasks", "marketing"],
+  scopes: ["profile", "goals", "metrics", "experiments", "tasks", "marketing"],
   stages: ["Loading your numbers", "Looking at trends", "Writing the summary"],
   input: z.object({}).strict(),
   output: AnalyticsOutput,

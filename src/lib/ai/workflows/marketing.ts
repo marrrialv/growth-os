@@ -4,6 +4,7 @@ import { MarketingOutput } from "../schemas";
 import { BASE_RULES, describe, saveAsset } from "../shared";
 import { defineWorkflow, WorkflowError } from "../types";
 import { ASSET_TYPES } from "../catalog";
+import type { GeneratedAsset } from "@/lib/domain";
 
 const Input = z.object({
   assetType: z.string().refine((id) => ASSET_TYPES.some((a) => a.id === id), "Unknown asset type"),
@@ -15,6 +16,8 @@ const Input = z.object({
   details: z.string().trim().max(4000).default(""),
   campaignId: z.string().uuid().nullable().default(null),
   refine: z.object({ previous: z.string().max(30000), instruction: z.string().trim().min(1).max(1000) }).nullable().default(null),
+  /** When set, the result becomes a new version of this asset instead of a separate one. */
+  assetId: z.string().uuid().nullable().default(null),
 });
 
 export const marketingGenerate = defineWorkflow({
@@ -25,7 +28,7 @@ export const marketingGenerate = defineWorkflow({
   feature: "marketing",
   effort: "medium",
   maxTokens: 16000,
-  scopes: ["profile", "goals", "audit", "marketing", "documents"],
+  scopes: ["profile", "brand", "knowledge", "goals", "audit", "marketing", "documents"],
   stages: ["Loading your brand and audience context", "Drafting", "Saving to your library"],
   input: Input,
   output: MarketingOutput,
@@ -77,6 +80,14 @@ Task: Write marketing material a skilled marketer would be happy to ship with li
     };
   },
   persist: async (output, input, _e, env) => {
+    if (input.assetId) {
+      const current = await env.db.one<GeneratedAsset>("generated_assets", { id: input.assetId, workspace_id: env.workspaceId });
+      if (current) {
+        await env.db.insert("asset_versions", { asset_id: current.id, workspace_id: env.workspaceId, version: current.version, title: current.title, content: current.content, note: input.refine ? `Before: ${input.refine.instruction}` : "Before regenerating", created_by: env.userId });
+        await env.db.update("generated_assets", { id: current.id, workspace_id: env.workspaceId }, { title: output.title, content: output, inputs: input, generation_id: env.generationId, version: current.version + 1, approval: "draft", is_fallback: env.isFallback });
+        return { id: current.id, href: `/app/marketing?asset=${current.id}` };
+      }
+    }
     const id = await saveAsset(env.db, env, {
       module: "marketing",
       asset_type: input.assetType,

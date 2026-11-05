@@ -13,6 +13,7 @@ import { VIEWS, downloadText, toMarkdown } from "@/lib/ai/views";
 import type { Audit } from "@/lib/domain";
 import { cn, formatDate, hostnameOf } from "@/lib/utils";
 import { TimeAgo, ConfirmDialog, ContextChips, CopyButton, EmptyState, ErrorNote, PreviewBanner, WorkflowProgress, toastAction } from "./primitives";
+import { ShareButton } from "./share-button";
 import { StructuredView } from "./structured-view";
 import type { RecStatuses } from "./studio";
 
@@ -126,6 +127,7 @@ export function IntelligenceClient({
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5" data-no-print>
+                        <ShareButton entityType="audit" entityId={selected.id} />
                         <CopyButton text={toMarkdown(`Audit of ${hostnameOf(selected.url)}`, VIEWS.website_audit, report)} label="Copy all" className="mr-2" />
                         {canExport && (
                           <>

@@ -12,7 +12,7 @@ import { type ActionResult, safely } from "./result";
 const PlanInput = z.enum(["free", "starter", "pro", "agency"]);
 
 function assertManager(role: string) {
-  if (role === "member") throw new ActionError("Only owners and admins can manage billing.");
+  if (role !== "owner" && role !== "admin") throw new ActionError("Only owners and admins can manage billing.");
 }
 
 export async function startCheckout(plan: string): Promise<ActionResult<{ url: string }>> {
@@ -42,7 +42,8 @@ export async function startCheckout(plan: string): Promise<ActionResult<{ url: s
       success_url: `${publicEnv.appUrl}/app/settings?tab=subscription&checkout=success`,
       cancel_url: `${publicEnv.appUrl}/app/settings?tab=subscription`,
       metadata: { workspace_id: ctx.workspace.id },
-      subscription_data: { metadata: { workspace_id: ctx.workspace.id } },
+      // A trial is offered once per workspace. A workspace that has already had a subscription pays from day one.
+      subscription_data: { metadata: { workspace_id: ctx.workspace.id }, ...(PLANS[target].trialDays && !ctx.subscription.trial_ends_at && !ctx.subscription.stripe_subscription_id ? { trial_period_days: PLANS[target].trialDays } : {}) },
     });
     if (!session.url) throw new ActionError("Stripe didn't return a checkout link. Please try again.");
     return { url: session.url };

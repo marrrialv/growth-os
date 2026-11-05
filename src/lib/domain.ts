@@ -105,20 +105,36 @@ const M = {
   emailClick: { key: "email_click_rate", label: "Email click rate", unit: "percent", higherIsBetter: true },
   subscribers: { key: "subscribers", label: "Subscribers", unit: "number", higherIsBetter: true },
   campaignRoas: { key: "campaign_roas", label: "Campaign ROAS", unit: "number", higherIsBetter: true },
+  arr: { key: "arr", label: "Annual recurring revenue", unit: "currency", higherIsBetter: true },
+  activation: { key: "activation_rate", label: "Activation rate", unit: "percent", higherIsBetter: true },
+  expansion: { key: "expansion_revenue", label: "Expansion revenue", unit: "currency", higherIsBetter: true },
+  cartAbandon: { key: "cart_abandonment", label: "Cart abandonment", unit: "percent", higherIsBetter: false },
+  repeatPurchase: { key: "repeat_purchase_rate", label: "Repeat purchase rate", unit: "percent", higherIsBetter: true },
+  margin: { key: "gross_margin", label: "Gross margin", unit: "percent", higherIsBetter: true },
+  pipeline: { key: "pipeline_value", label: "Pipeline value", unit: "currency", higherIsBetter: true },
+  proposalConv: { key: "proposal_conversion", label: "Proposal conversion", unit: "percent", higherIsBetter: true },
+  clientRetention: { key: "client_retention", label: "Client retention", unit: "percent", higherIsBetter: true },
+  revPerClient: { key: "revenue_per_client", label: "Revenue per client", unit: "currency", higherIsBetter: true },
+  audienceGrowth: { key: "audience_growth", label: "Audience growth", unit: "number", higherIsBetter: true },
+  engagement: { key: "engagement_rate", label: "Engagement rate", unit: "percent", higherIsBetter: true },
+  offerConv: { key: "offer_conversion", label: "Offer conversion", unit: "percent", higherIsBetter: true },
+  refunds: { key: "refund_rate", label: "Refund rate", unit: "percent", higherIsBetter: false },
+  bookingConv: { key: "booking_conversion", label: "Booking conversion", unit: "percent", higherIsBetter: true },
+  utilization: { key: "utilization", label: "Service utilization", unit: "percent", higherIsBetter: true },
 } satisfies Record<string, MetricDef>;
 
 export const ALL_METRICS: MetricDef[] = Object.values(M);
 
 /** The metrics suggested first for each business model; every metric stays available. */
 export const MODEL_METRICS: Record<BusinessModel, MetricDef[]> = {
-  saas: [M.mrr, M.churn, M.visitors, M.conversion, M.cac, M.ltv],
-  ecommerce: [M.revenue, M.sales, M.aov, M.conversion, M.visitors, M.cac],
-  digital_products: [M.revenue, M.sales, M.subscribers, M.conversion, M.emailOpen, M.visitors],
-  agency: [M.revenue, M.leads, M.conversion, M.cac, M.ltv, M.visitors],
-  creator: [M.subscribers, M.revenue, M.emailOpen, M.emailClick, M.visitors, M.sales],
-  consulting: [M.revenue, M.leads, M.conversion, M.visitors, M.emailOpen, M.ltv],
-  services: [M.revenue, M.leads, M.conversion, M.visitors, M.churn, M.cac],
-  startup: [M.leads, M.mrr, M.visitors, M.conversion, M.churn, M.cac],
+  saas: [M.mrr, M.arr, M.churn, M.activation, M.expansion, M.cac, M.ltv, M.conversion, M.visitors],
+  ecommerce: [M.revenue, M.aov, M.conversion, M.cartAbandon, M.repeatPurchase, M.cac, M.margin, M.sales, M.visitors],
+  digital_products: [M.revenue, M.sales, M.conversion, M.refunds, M.subscribers, M.cac, M.emailOpen, M.visitors],
+  agency: [M.revenue, M.leads, M.pipeline, M.proposalConv, M.clientRetention, M.revPerClient, M.cac],
+  creator: [M.subscribers, M.audienceGrowth, M.engagement, M.offerConv, M.revenue, M.emailOpen, M.emailClick],
+  consulting: [M.revenue, M.leads, M.bookingConv, M.ltv, M.utilization, M.clientRetention, M.visitors],
+  services: [M.revenue, M.leads, M.bookingConv, M.ltv, M.utilization, M.clientRetention, M.cac],
+  startup: [M.leads, M.activation, M.mrr, M.churn, M.conversion, M.visitors, M.cac],
   other: [M.revenue, M.leads, M.visitors, M.conversion, M.sales, M.cac],
 };
 
@@ -134,6 +150,7 @@ export const MODULES = {
   conversion: { label: "Conversion Studio", href: "/app/conversion" },
   competitors: { label: "Competitor Intelligence", href: "/app/competitors" },
   analytics: { label: "Analytics", href: "/app/analytics" },
+  experiments: { label: "Experiments", href: "/app/experiments" },
   planner: { label: "Growth Planner", href: "/app/planner" },
 } as const;
 export type ModuleId = keyof typeof MODULES;
@@ -185,11 +202,15 @@ export type Task = {
   related_module: string;
   expected_outcome: string;
   notes: string;
+  assignee_id: string | null;
+  recurrence: "none" | "daily" | "weekly" | "monthly";
+  recommendation_id: string | null;
+  experiment_id: string | null;
   completed_at: string | null;
   created_at: string;
 };
 
-export type Project = { id: string; name: string; description: string; status: string; created_at: string };
+export type Project = { id: string; name: string; description: string; status: string; target_date: string | null; created_at: string };
 
 export type RecommendationRow = {
   id: string;
@@ -217,6 +238,11 @@ export type Metric = {
   unit: "number" | "currency" | "percent";
   higher_is_better: boolean;
   is_demo: boolean;
+  source: string;
+  is_custom: boolean;
+  description: string;
+  alert_below: number | null;
+  alert_above: number | null;
 };
 export type MetricSnapshot = {
   id: string;
@@ -225,6 +251,8 @@ export type MetricSnapshot = {
   value: number;
   note: string;
   is_demo: boolean;
+  source: string;
+  created_at: string;
 };
 export type Goal = {
   id: string;
@@ -243,6 +271,9 @@ export type GeneratedAsset = {
   content: Record<string, unknown>;
   inputs: Record<string, unknown>;
   campaign_id: string | null;
+  generation_id: string | null;
+  approval: "draft" | "in_review" | "approved";
+  version: number;
   is_fallback: boolean;
   created_at: string;
   updated_at: string;
@@ -256,6 +287,12 @@ export type Campaign = {
   status: string;
   start_date: string | null;
   end_date: string | null;
+  channels: string[];
+  budget: string;
+  kpis: string;
+  persona_id: string | null;
+  metric_id: string | null;
+  results_summary: string;
   created_at: string;
 };
 export type Audit = {
@@ -309,3 +346,117 @@ export const SETTINGS_TABS = [
   ["integrations", "Integrations"],
   ["account", "Account"],
 ] as const;
+
+// Platform additions ------------------------------------------------------------
+
+export const ROLES = [
+  { id: "owner", label: "Owner", hint: "Full control, including billing and deleting the workspace" },
+  { id: "admin", label: "Admin", hint: "Manages people, billing and all work" },
+  { id: "manager", label: "Manager", hint: "Manages all work, but not people or billing" },
+  { id: "member", label: "Member", hint: "Creates and edits work" },
+  { id: "viewer", label: "Viewer", hint: "Can read everything, but change nothing" },
+] as const;
+export type Role = (typeof ROLES)[number]["id"];
+
+export const KNOWLEDGE_CATEGORIES = [
+  { id: "business_model", label: "Business model" },
+  { id: "products", label: "Products and services" },
+  { id: "revenue_model", label: "Revenue model" },
+  { id: "audience", label: "Target audience" },
+  { id: "segments", label: "Customer segments" },
+  { id: "positioning", label: "Positioning" },
+  { id: "brand", label: "Brand" },
+  { id: "competitors", label: "Competitors" },
+  { id: "acquisition", label: "Acquisition channels" },
+  { id: "funnel", label: "Conversion funnel" },
+  { id: "pricing", label: "Pricing" },
+  { id: "customer_journey", label: "Customer journey" },
+  { id: "retention", label: "Retention" },
+  { id: "goals", label: "Goals" },
+  { id: "performance", label: "Performance" },
+  { id: "constraints", label: "Constraints" },
+  { id: "other", label: "Other" },
+] as const;
+export type KnowledgeCategory = (typeof KNOWLEDGE_CATEGORIES)[number]["id"];
+export type KnowledgeEvidence = "verified" | "reported" | "observed" | "estimate" | "hypothesis" | "recommendation";
+
+export type KnowledgeItem = {
+  id: string;
+  category: KnowledgeCategory;
+  statement: string;
+  evidence: KnowledgeEvidence;
+  confidence: "low" | "medium" | "high";
+  source_type: "website" | "document" | "csv" | "integration" | "manual" | "conversation" | "decision" | "audit" | "metric" | "profile";
+  source_label: string;
+  source_ref: string;
+  observed_at: string;
+  status: "active" | "outdated" | "rejected";
+};
+
+export type Decision = {
+  id: string;
+  title: string;
+  decision: string;
+  rationale: string;
+  status: "active" | "revisit" | "reversed";
+  thread_id: string | null;
+  revisit_on: string | null;
+  created_at: string;
+};
+
+export type Experiment = {
+  id: string;
+  title: string;
+  problem: string;
+  hypothesis: string;
+  proposed_change: string;
+  expected_impact: string;
+  confidence: "low" | "medium" | "high";
+  measurement: string;
+  metric_id: string | null;
+  status: "idea" | "planned" | "running" | "completed" | "abandoned";
+  start_date: string | null;
+  end_date: string | null;
+  baseline_value: number | null;
+  result_value: number | null;
+  sample_notes: string;
+  outcome: "improved" | "worse" | "inconclusive" | null;
+  result_summary: string;
+  source_module: string;
+  created_at: string;
+};
+
+export type BrandProfile = {
+  voice: string;
+  tone_do: string[];
+  tone_dont: string[];
+  words_to_use: string[];
+  words_to_avoid: string[];
+  guidelines: string;
+};
+
+export type Persona = {
+  id: string;
+  name: string;
+  description: string;
+  goals: string;
+  frustrations: string;
+  where_they_are: string;
+  evidence: "verified" | "reported" | "estimate" | "hypothesis";
+};
+
+export type ActivityRow = { id: string; actor_label: string; action: string; summary: string; href: string | null; created_at: string };
+export type CommentRow = { id: string; author_id: string | null; author_label: string; body: string; created_at: string };
+
+/** Injected into AI context, so advice speaks to how each kind of business actually works. */
+export const MODEL_PLAYBOOKS: Record<BusinessModel, string> = {
+  saas: "Recurring revenue. Focus on activation, retention and churn, expansion revenue, CAC against LTV, and funnel conversion from visit to trial to paid.",
+  ecommerce: "Revenue per order and repeat buying. Focus on conversion rate, average order value, cart abandonment, repeat purchase rate, product performance and margin where known.",
+  digital_products: "One-time sales with low delivery cost. Focus on sales-page conversion, refunds, upsells, audience or list growth, and repeat purchases.",
+  agency: "Client work with limited capacity. Focus on lead generation, pipeline, proposal conversion, client retention, revenue per client and service profitability.",
+  creator: "Audience first, then monetization. Focus on audience growth, engagement, content performance, offer conversion, and membership or product revenue.",
+  consulting: "Expertise sold by time or package. Focus on lead conversion, booking conversion, client lifetime value, utilization and retention.",
+  services: "Repeatable delivery. Focus on lead conversion, booking conversion, client lifetime value, utilization and retention.",
+  startup: "Finding fit. Focus on learning speed, activation, early retention, and talking to customers rather than scaling channels.",
+  other: "Work out how this business earns money first, then focus on the one or two numbers that drive it.",
+};

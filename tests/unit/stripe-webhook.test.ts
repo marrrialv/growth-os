@@ -51,7 +51,7 @@ const plan = async () => (await admin.one<{ plan: string; status: string; stripe
 beforeAll(async () => {
   const pg = await getPglite();
   const { rows } = await pg.query<{ id: string }>("insert into auth.users (email) values ('owner@example.com') returning id");
-  workspaceId = await new PgliteDb(rows[0].id).rpc<string>("create_workspace", { p_name: "Paying Co" });
+  workspaceId = await new PgliteDb(null).rpc<string>("create_workspace", { p_name: "Paying Co", p_owner: rows[0].id });
 });
 
 describe("Stripe webhook", () => {

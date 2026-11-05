@@ -1,29 +1,16 @@
 import "server-only";
 import { ZodError } from "zod";
 import { getAdminDb } from "@/lib/db";
+import { allowRequest } from "@/lib/rate-limit";
 import { PLANS, minimumPlanFor, planHasFeature } from "@/lib/billing/plans";
 import { buildBusinessContext } from "@/lib/context/engine";
 import { sendEmail } from "@/lib/email";
-import { isAiConfigured, publicEnv, serverEnv } from "@/lib/env";
-import { currentPeriodMonth, notify, usageThisMonth } from "@/lib/workspace";
-import { callModel, type ModelUsage } from "./provider";
+import { isAiConfigured, publicEnv } from "@/lib/env";
+import { currentPeriodMonth, notify } from "@/lib/workspace";
+import { callModel, modelFor, type ModelUsage } from "./provider";
 import { WORKFLOWS } from "./registry";
 import { type RunEnv, type RunEvent, type RunResult, WorkflowError } from "./types";
 
-/** Per-instance burst protection. Monthly credit limits are enforced separately below. */
-const recent = new Map<string, number[]>();
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 20;
-
-function checkRateLimit(userId: string) {
-  const now = Date.now();
-  const hits = (recent.get(userId) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (hits.length >= MAX_PER_WINDOW) {
-    throw new WorkflowError("That's a lot of requests. Please wait a minute and try again.", "rate_limited");
-  }
-  hits.push(now);
-  recent.set(userId, hits);
-}
 
 /**
  * Runs one AI workflow end to end: access checks, context retrieval, model call
@@ -34,6 +21,7 @@ export async function runWorkflow(
   rawInput: unknown,
   env: RunEnv,
   emit: (event: RunEvent) => void = () => {},
+  options: { fromAutomation?: boolean } = {},
 ): Promise<RunResult> {
   const workflow = WORKFLOWS[workflowId];
   if (!workflow) throw new WorkflowError("Unknown workflow.", "invalid_input");
@@ -52,14 +40,31 @@ export async function runWorkflow(
     const needed = minimumPlanFor(workflow.feature);
     throw new WorkflowError(`${workflow.label} is available on the ${needed.name} plan and above.`, "plan_required");
   }
-  checkRateLimit(env.userId);
+  if (!(await allowRequest(`ai:${env.userId}`, 20, 60))) {
+    throw new WorkflowError("That's a lot of requests. Please wait a minute and try again.", "rate_limited");
+  }
 
   const aiEnabled = isAiConfigured();
+  const allowance = PLANS[env.plan].creditsPerMonth;
+  let ledgerId: string | null = null;
   if (aiEnabled) {
-    const usage = await usageThisMonth(env.workspaceId);
-    const allowance = PLANS[env.plan].creditsPerMonth;
-    if (usage.credits + workflow.credits > allowance) {
-      throw new WorkflowError(`You've used ${usage.credits} of ${allowance} credits this month. Upgrade your plan or wait for next month's allowance.`, "credit_limit");
+    // A hard stop on real cost, separate from credits, so an unusually expensive month can't run away.
+    const costs = await getAdminDb().select<{ cost_usd: number }>("ai_generations", { where: { workspace_id: env.workspaceId, created_at: { gte: currentPeriodMonth() } }, columns: ["cost_usd"] });
+    if (costs.reduce((sum, row) => sum + Number(row.cost_usd), 0) >= PLANS[env.plan].costCapUsd) {
+      console.error(`Workspace ${env.workspaceId} reached its AI cost limit.`);
+      throw new WorkflowError("This workspace has reached its AI usage limit for the month. Upgrade your plan or wait for next month.", "credit_limit");
+    }
+    // Reserved atomically, so simultaneous requests can't exceed the allowance. Refunded on failure.
+    ledgerId = await getAdminDb().rpc<string | null>("reserve_credits", {
+      p_workspace: env.workspaceId,
+      p_user: env.userId,
+      p_workflow: workflow.id,
+      p_credits: workflow.credits,
+      p_allowance: allowance,
+      p_period: currentPeriodMonth(),
+    });
+    if (!ledgerId) {
+      throw new WorkflowError(`You've used your ${allowance} credits this month. Upgrade your plan or wait for next month's allowance.`, "credit_limit");
     }
   }
 
@@ -67,9 +72,19 @@ export async function runWorkflow(
   const lastStage = workflow.stages.length - 1;
   stage(0);
 
-  const context = await buildBusinessContext(env.db, env.workspaceId, env.business, workflow.scopes);
-  if (lastStage >= 3) stage(1);
-  const extra = workflow.prepare ? await workflow.prepare(input, env) : undefined;
+  const refund = async () => {
+    if (ledgerId) await getAdminDb().remove("usage_ledger", { id: ledgerId }).catch(() => {});
+  };
+  let context: Awaited<ReturnType<typeof buildBusinessContext>>;
+  let extra: unknown;
+  try {
+    context = await buildBusinessContext(env.db, env.workspaceId, env.business, workflow.scopes);
+    if (lastStage >= 3) stage(1);
+    extra = workflow.prepare ? await workflow.prepare(input, env) : undefined;
+  } catch (error) {
+    await refund();
+    throw error;
+  }
   stage(Math.max(1, lastStage - 1));
 
   const admin = getAdminDb();
@@ -78,7 +93,7 @@ export async function runWorkflow(
     workspace_id: env.workspaceId,
     user_id: env.userId,
     workflow: workflow.id,
-    model: aiEnabled ? serverEnv().aiModel : "fallback",
+    model: aiEnabled ? modelFor(workflow.id) : "fallback",
     is_fallback: !aiEnabled,
     context_sources: context.sources,
   });
@@ -91,6 +106,7 @@ export async function runWorkflow(
         system: workflow.system,
         context: context.text,
         prompt: workflow.prompt(input, extra),
+        model: modelFor(workflow.id),
         effort: workflow.effort,
         maxTokens: workflow.maxTokens,
         schema: workflow.output,
@@ -118,15 +134,18 @@ export async function runWorkflow(
       cost_usd: usage?.costUsd ?? 0,
       duration_ms: Date.now() - started,
     });
-    await admin.insert("usage_ledger", {
-      workspace_id: env.workspaceId,
-      user_id: env.userId,
-      generation_id: generation.id,
-      workflow: workflow.id,
-      // Preview output costs nothing; audits still count toward the monthly audit allowance when charged.
-      credits: aiEnabled ? workflow.credits : 0,
-      period_month: currentPeriodMonth(),
-    });
+    if (ledgerId) {
+      await admin.update("usage_ledger", { id: ledgerId }, { generation_id: generation.id });
+    } else {
+      await admin.insert("usage_ledger", {
+        workspace_id: env.workspaceId,
+        user_id: env.userId,
+        generation_id: generation.id,
+        workflow: workflow.id,
+        credits: 0,
+        period_month: currentPeriodMonth(),
+      });
+    }
     if (persisted.notify) {
       const profile = await admin.one<{ email: string; preferences: { inAppNotifications?: boolean; emailAuditReady?: boolean } }>("profiles", { id: env.userId });
       if (profile?.preferences?.inAppNotifications !== false) {
@@ -141,6 +160,13 @@ export async function runWorkflow(
       }
     }
 
+    if (!options.fromAutomation) {
+      // Loaded here because the automation engine runs workflows too.
+      const { emitEvent } = await import("@/lib/automation/engine");
+      const payload = (workflow.eventPayload?.(persisted.output ?? output) ?? {}) as Record<string, unknown>;
+      await emitEvent(env.workspaceId, `workflow:${workflow.id}`, { ...payload, entityId: persisted.id ?? generation.id, href: persisted.href }).catch((e) => console.error("Automation event failed:", e.message));
+    }
+
     return {
       generationId: generation.id,
       isFallback: !aiEnabled,
@@ -150,6 +176,7 @@ export async function runWorkflow(
       href: persisted.href,
     };
   } catch (error) {
+    await refund();
     await admin
       .update("ai_generations", { id: generation.id }, {
         status: "failed",

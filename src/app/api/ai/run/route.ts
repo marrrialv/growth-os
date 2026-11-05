@@ -14,6 +14,7 @@ export async function POST(request: Request) {
   const ctx = await loadWorkspaceContext();
   if (ctx === "no-user") return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   if (ctx === "no-workspace" || !ctx.business) return NextResponse.json({ error: "Set up your business first." }, { status: 400 });
+  if (ctx.role === "viewer") return NextResponse.json({ error: "You have view-only access to this workspace." }, { status: 403 });
 
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });

@@ -123,7 +123,7 @@ await step("marketing studio generates, edits and saves", async () => {
   await shot(page, "marketing");
   const editor = page.locator("article textarea").first();
   await editor.fill("Edited copy that should persist.");
-  await clickButton("Save");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByText("Saved", { exact: true }).waitFor();
   await page.reload();
   await page.locator("article textarea").first().waitFor();
@@ -170,6 +170,9 @@ await step("competitors: add, analyze and compare", async () => {
   await page.getByText("Website structure").waitFor({ timeout: 60000 });
   await settled();
   await shot(page, "competitor");
+  await clickButton("Check for changes");
+  await page.getByText("No changes on their public pages").first().waitFor({ timeout: 60000 });
+  await page.getByText("What changed").waitFor();
   await clickButton("Compare with my business");
   await page.waitForURL(/report=/, { timeout: 60000 });
   await page.getByRole("columnheader", { name: "Example Rival" }).waitFor();
@@ -272,6 +275,7 @@ await step("overview reflects the whole loop", async () => {
 await step("mobile layout", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await go("/app");
+  await settled();
   await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Projects & Tasks" }).click();
   await page.waitForURL("**/app/tasks");

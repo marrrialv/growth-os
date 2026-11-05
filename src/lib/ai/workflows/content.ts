@@ -97,7 +97,7 @@ export const contentPlan = defineWorkflow({
   feature: "content_plan",
   effort: "high",
   maxTokens: 28000,
-  scopes: ["profile", "goals", "audit", "marketing", "metrics", "documents"],
+  scopes: ["profile", "brand", "knowledge", "goals", "audit", "marketing", "metrics", "documents"],
   stages: ["Learning about your audience", "Choosing what to post", "Writing each post, shot by shot", "Saving your plan"],
   input: Input,
   output: ContentPlanOutput,

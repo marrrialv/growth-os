@@ -65,3 +65,7 @@ export function formatMetric(value: number, unit: string) {
   if (unit === "percent") return `${num}%`;
   return num;
 }
+
+export const isPast = (date: string | null | undefined) => Boolean(date) && new Date(date!).getTime() < Date.now();
+
+export const daysSince = (date: string) => Math.floor((Date.now() - new Date(date).getTime()) / 86400_000);

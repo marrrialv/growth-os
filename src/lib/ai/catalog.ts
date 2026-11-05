@@ -17,10 +17,16 @@ export const ASSET_TYPES = [
   { id: "promo_campaign", group: "Campaigns", label: "Promotional campaign", instruction: "Plan a promotion: concept, offer structure, timeline and the copy for each channel. Use placeholders for any offer you weren't told about." },
   { id: "marketing_strategy", group: "Campaigns", label: "Marketing strategy", instruction: "Write a focused marketing strategy: audience, message, channels and what to do first, each as a piece." },
   { id: "campaign_brief", group: "Campaigns", label: "Campaign brief", instruction: "Write a brief a freelancer could execute from: objective, audience, message, deliverables, constraints and measures." },
+  { id: "product_launch", group: "Campaigns", label: "Product launch", instruction: "Plan a launch: before, during and after, with the copy for each channel. Use placeholders for dates and offers you were not told." },
+  { id: "seasonal_campaign", group: "Campaigns", label: "Seasonal campaign", instruction: "Plan a seasonal campaign around the occasion in the details, with the copy for each channel." },
+  { id: "ad_creative_brief", group: "Advertising", label: "Ad creative brief", instruction: "Write a brief a designer could execute: the concept, what to show, the copy, sizes and variations to test." },
+  { id: "blog_post", group: "SEO & blog", label: "Blog post", instruction: "Write one complete, useful blog post with a title, meta description and sections. Never invent statistics or sources." },
+  { id: "seo_plan", group: "SEO & blog", label: "SEO content plan", instruction: "Plan 10 articles, each with the search intent it answers, a working title and an outline. You have no keyword volume data, so never state search volumes." },
+  { id: "repurpose", group: "Social & content", label: "Repurpose content", instruction: "Take the source content in the details and turn it into a post, a short video script, an email and a thread, each fitted to its format." },
   { id: "creative_concepts", group: "Campaigns", label: "Creative concepts", instruction: "Develop 4 distinct creative concepts, each with the idea, a sample headline and how it would look." },
 ] as const;
 
-export const ASSET_GROUPS = ["Social & content", "Advertising", "Email", "Website", "Campaigns"] as const;
+export const ASSET_GROUPS = ["Social & content", "Advertising", "Email", "SEO & blog", "Website", "Campaigns"] as const;
 
 export const TONES = ["Clear and direct", "Warm and personal", "Confident and expert", "Playful", "Premium and restrained", "Bold and contrarian"];
 export const PLATFORMS = ["Any", "LinkedIn", "Instagram", "X", "Threads", "TikTok", "YouTube", "Facebook", "Pinterest", "Snapchat", "Reddit", "Email", "Newsletter", "Substack", "Google", "Website", "WordPress", "Shopify"];
@@ -52,6 +58,11 @@ export const CONVERSION_MODES: StudioMode[] = [
   { id: "copy", label: "Landing-page copy", hint: "Complete page copy", instruction: "Write complete landing-page copy, section by section, in page_structure." },
   { id: "value_prop", label: "Value proposition", hint: "Sharpen what you promise", instruction: "Write improved value propositions and explain the logic." },
   { id: "wireframe", label: "Page structure", hint: "A wireframe-style outline", instruction: "Design a wireframe-style page structure, section by section, with the job of each." },
+  { id: "funnel", label: "Analyze my funnel", hint: "Where people drop off", instruction: "Analyze the funnel described, step by step. Use only numbers supplied. Say where the biggest drop appears to be, and what to measure if data is missing." },
+  { id: "forms", label: "Improve a form", hint: "Fewer fields, more completions", instruction: "Review the form described or on this page, and recommend what to remove, reword or reorder." },
+  { id: "offer", label: "Improve the offer", hint: "Make it easier to say yes", instruction: "Evaluate the offer: what is promised, how risk is handled, and urgency that is honest. Recommend improvements. Never invent fake scarcity." },
+  { id: "pricing_page", label: "Pricing-page review", hint: "Clarity and objections", instruction: "Analyze this pricing page for clarity, anchoring, objections and calls to action." },
+  { id: "checkout", label: "Checkout review", hint: "Where buyers hesitate", instruction: "Review the checkout described or on this page. Identify friction, missing reassurance and unnecessary steps." },
   { id: "ab_tests", label: "A/B test ideas", hint: "Experiments worth running", instruction: "Propose A/B tests, each with a falsifiable hypothesis and a metric." },
   { id: "trust", label: "Trust signals", hint: "What's missing and where it goes", instruction: "Recommend trust signals and where to place them. Never invent proof the business doesn't have." },
 ];

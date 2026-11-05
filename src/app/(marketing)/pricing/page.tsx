@@ -9,7 +9,7 @@ import { FEATURE_LABELS, PLAN_ORDER, PLANS, type Feature } from "@/lib/billing/p
 
 export const metadata: Metadata = { title: "Pricing" };
 
-const FEATURE_ROWS: Feature[] = ["launch_path", "content_plan", "audits", "strategist", "plan_7", "plan_30", "plan_90", "marketing", "conversion", "pricing", "retention", "competitors", "analytics_ai", "exports"];
+const FEATURE_ROWS: Feature[] = ["launch_path", "content_plan", "audits", "strategist", "plan_7", "plan_30", "plan_90", "marketing", "conversion", "pricing", "retention", "competitors", "analytics_ai", "experiments", "integrations", "automations", "exports"];
 
 export default function PricingPage() {
   return (
@@ -42,6 +42,7 @@ export default function PricingPage() {
                   ["Website audits a month", (p) => p.auditsPerMonth],
                   ["Business workspaces", (p) => p.maxWorkspaces],
                   ["Competitors tracked", (p) => p.maxCompetitors || "None"],
+                  ["People per workspace", (p) => p.maxMembers],
                 ] as [string, (p: (typeof PLANS)["free"]) => React.ReactNode][]).map(([label, value]) => (
                   <tr key={label}>
                     <th scope="row" className="text-muted-foreground p-3.5 text-left font-normal">{label}</th>

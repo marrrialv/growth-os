@@ -2,8 +2,17 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import {
+  Activity,
   BarChart3,
   Bell,
+  BookOpenCheck,
+  Cable,
+  CreditCard,
+  Eye,
+  FlaskConical,
+  Megaphone,
+  Palette,
+  Workflow,
   Check,
   ChevronsUpDown,
   Clapperboard,
@@ -57,6 +66,8 @@ type ShellProps = {
   notifications: NotificationRow[];
   overdueTasks: number;
   localMode: boolean;
+  viewOnly: boolean;
+  billingNotice: { text: string; tone: "warning" | "info" } | null;
 };
 
 const NAV = [
@@ -65,12 +76,14 @@ const NAV = [
       { href: "/app", label: "Overview", icon: LayoutDashboard, exact: true },
       { href: "/app/launch", label: "Launch Path", icon: Rocket },
       { href: "/app/library", label: "Library", icon: Library },
+      { href: "/app/activity", label: "Activity", icon: Activity },
     ],
   },
   {
     title: "Understand",
     items: [
-      { href: "/app/intelligence", label: "Business Intelligence", icon: Globe },
+      { href: "/app/knowledge", label: "Business Knowledge", icon: BookOpenCheck },
+      { href: "/app/intelligence", label: "Website Audits", icon: Globe },
       { href: "/app/competitors", label: "Competitor Intelligence", icon: Swords },
       { href: "/app/analytics", label: "Analytics", icon: BarChart3 },
     ],
@@ -79,7 +92,9 @@ const NAV = [
     title: "Create & improve",
     items: [
       { href: "/app/content", label: "Content Planner", icon: Clapperboard },
+      { href: "/app/campaigns", label: "Campaigns", icon: Megaphone },
       { href: "/app/marketing", label: "Marketing Studio", icon: PenLine },
+      { href: "/app/brand", label: "Brand & Personas", icon: Palette },
       { href: "/app/conversion", label: "Conversion Studio", icon: PanelsTopLeft },
       { href: "/app/pricing", label: "Pricing & Monetization", icon: Tag },
       { href: "/app/retention", label: "Onboarding & Retention", icon: Repeat },
@@ -91,7 +106,13 @@ const NAV = [
       { href: "/app/strategist", label: "Growth Strategist", icon: MessagesSquare },
       { href: "/app/planner", label: "Growth Planner", icon: Compass },
       { href: "/app/tasks", label: "Projects & Tasks", icon: ListChecks, badge: "tasks" },
+      { href: "/app/experiments", label: "Experiments", icon: FlaskConical },
+      { href: "/app/automations", label: "Automations", icon: Workflow },
     ],
+  },
+  {
+    title: "Connect",
+    items: [{ href: "/app/integrations", label: "Integrations", icon: Cable }],
   },
 ];
 
@@ -126,6 +147,7 @@ export function AppShell(props: ShellProps) {
 
   return (
     <div className="flex min-h-dvh">
+      <a href="#main" className="bg-primary text-primary-foreground sr-only z-[60] rounded-lg px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
       <motion.aside
         initial={false}
         animate={{ width: collapsed ? 60 : 248 }}
@@ -182,7 +204,13 @@ export function AppShell(props: ShellProps) {
             <UserMenu user={props.user} />
           </div>
         </header>
-        <main className="dot-bg flex-1"><div className="mx-auto w-full max-w-[76rem] px-4 py-7 md:px-8 md:py-9">{props.children}</div></main>
+        {props.viewOnly && (
+          <p className="bg-slate-soft text-slate-ink flex items-center gap-2 px-4 py-1.5 text-xs md:px-8" role="note"><Eye className="size-3.5 shrink-0" /> You have view-only access to this workspace. Ask an owner or admin if you need to make changes.</p>
+        )}
+        {props.billingNotice && (
+          <Link href="/app/settings?tab=subscription" className={cn("flex items-center gap-2 px-4 py-1.5 text-xs md:px-8", props.billingNotice.tone === "warning" ? "bg-clay-soft text-clay-ink" : "bg-amber-soft text-amber-ink")} role="note"><CreditCard className="size-3.5 shrink-0" /> {props.billingNotice.text}</Link>
+        )}
+        <main id="main" tabIndex={-1} className="dot-bg flex-1 outline-none"><div className="mx-auto w-full max-w-[76rem] px-4 py-7 md:px-8 md:py-9">{props.children}</div></main>
       </div>
     </div>
   );
@@ -306,6 +334,7 @@ function WorkspaceSwitcher({ workspace, workspaces, planName, collapsed }: { wor
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
+        {workspaces.length > 1 && <DropdownMenuItem onClick={() => router.push("/app/portfolio")}><LayoutDashboard className="size-3.5" /> All workspaces</DropdownMenuItem>}
         <DropdownMenuItem
           onClick={() =>
             start(async () => {

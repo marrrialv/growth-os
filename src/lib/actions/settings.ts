@@ -1,5 +1,6 @@
 "use server";
 
+import { releaseWorkspaceResources } from "@/lib/workspace-cleanup";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -71,7 +72,9 @@ export async function deleteAccount(confirmation: string): Promise<ActionResult>
   const result = await safely(async () => {
     const user = await requireUser();
     if (confirmation.trim().toLowerCase() !== user.email.toLowerCase()) throw new ActionError("Type your email address to confirm.");
-    // Workspaces owned by the user cascade with the account.
+    // Workspaces owned by the user cascade with the account, but their billing and files don't.
+    const owned = await getAdminDb().select<{ workspace_id: string }>("workspace_members", { where: { user_id: user.id, role: "owner" }, columns: ["workspace_id"] });
+    for (const { workspace_id } of owned) await releaseWorkspaceResources(workspace_id);
     if (isSupabaseConfigured) {
       const key = serverEnv().supabaseServiceRoleKey;
       if (!key) throw new ActionError("Account deletion isn't configured on this server.");

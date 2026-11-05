@@ -5,13 +5,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
-import { localFindUser } from "@/lib/auth/local";
 import { PLANS, type PlanId } from "@/lib/billing/plans";
 import { getAdminDb, getUserDb, type Db } from "@/lib/db";
 import { BUSINESS_MODELS, STAGES, type BusinessProfile } from "@/lib/domain";
-import { isSupabaseConfigured } from "@/lib/env";
+import { releaseWorkspaceResources } from "@/lib/workspace-cleanup";
 import { validatePublicUrl } from "@/lib/web/safe-fetch";
-import { ActionError, WORKSPACE_COOKIE, listWorkspaces, workspaceForAction } from "@/lib/workspace";
+import { syncProfileKnowledge } from "@/lib/knowledge";
+import { ActionError, WORKSPACE_COOKIE, listWorkspaces, logActivity, workspaceForAction } from "@/lib/workspace";
 import { type ActionResult, safely } from "./result";
 
 async function setActiveWorkspace(id: string) {
@@ -66,8 +66,10 @@ export async function completeOnboarding(raw: unknown): Promise<ActionResult<{ w
     if (allowance.owned >= allowance.max) {
       throw new ActionError(`Your plan allows ${allowance.max} workspace${allowance.max > 1 ? "s" : ""}. Upgrade to add more.`);
     }
-    const workspaceId = await db.rpc<string>("create_workspace", { p_name: input.name });
+    const workspaceId = await getAdminDb().rpc<string>("create_workspace", { p_name: input.name, p_owner: user.id });
     await db.insert("business_profiles", { ...input, workspace_id: workspaceId, positioning: input.positioning ?? "" });
+    const [created] = await db.select<BusinessProfile>("business_profiles", { where: { workspace_id: workspaceId }, limit: 1 });
+    if (created) await syncProfileKnowledge(db, created, user.id);
     await setActiveWorkspace(workspaceId);
     return { workspaceId };
   });
@@ -77,7 +79,7 @@ export async function completeOnboarding(raw: unknown): Promise<ActionResult<{ w
 
 export async function switchWorkspace(id: string): Promise<ActionResult> {
   return safely(async () => {
-    const ctx = await workspaceForAction();
+    const ctx = await workspaceForAction("read");
     if (!ctx.workspaces.some((w) => w.id === id)) throw new ActionError("You don't have access to that workspace.");
     await setActiveWorkspace(id);
     revalidatePath("/app", "layout");
@@ -87,7 +89,7 @@ export async function switchWorkspace(id: string): Promise<ActionResult> {
 
 export async function canCreateWorkspace(): Promise<ActionResult<{ allowed: boolean; max: number }>> {
   return safely(async () => {
-    const ctx = await workspaceForAction();
+    const ctx = await workspaceForAction("read");
     const { owned, max } = await workspaceAllowance(ctx.db, ctx.user.id);
     return { allowed: owned < max, max };
   });
@@ -97,7 +99,9 @@ export async function updateBusiness(raw: unknown): Promise<ActionResult> {
   return safely(async () => {
     const ctx = await workspaceForAction();
     const input = BusinessInput.parse(raw);
-    await ctx.db.update<BusinessProfile>("business_profiles", { workspace_id: ctx.workspace.id }, input);
+    const [updated] = await ctx.db.update<BusinessProfile>("business_profiles", { workspace_id: ctx.workspace.id }, input);
+    if (updated) await syncProfileKnowledge(ctx.db, updated, ctx.user.id);
+    await logActivity(ctx, { action: "updated", summary: "updated the business profile", href: "/app/settings?tab=business" });
     revalidatePath("/app", "layout");
     return undefined;
   });
@@ -118,33 +122,26 @@ export async function deleteWorkspace(): Promise<ActionResult<{ remaining: numbe
   return safely(async () => {
     const ctx = await workspaceForAction();
     if (ctx.role !== "owner") throw new ActionError("Only the owner can delete a workspace.");
+    // Stop billing and remove stored files first. Database rows go with the workspace.
+    await releaseWorkspaceResources(ctx.workspace.id);
     await ctx.db.remove("workspaces", { id: ctx.workspace.id });
     (await cookies()).delete(WORKSPACE_COOKIE);
     return { remaining: ctx.workspaces.length - 1 };
   });
 }
 
-export async function addMember(email: string, role: "admin" | "member"): Promise<ActionResult> {
-  return safely(async () => {
-    const ctx = await workspaceForAction();
-    if (ctx.role === "member") throw new ActionError("Only owners and admins can add people.");
-    const address = z.string().trim().toLowerCase().email("Enter a valid email address.").parse(email);
-    const admin = getAdminDb();
-    const profile = isSupabaseConfigured
-      ? await admin.one<{ id: string }>("profiles", { email: address })
-      : await localFindUser(address).then((id) => (id ? { id } : null));
-    if (!profile) throw new ActionError("That person needs a Growth OS account first. Ask them to sign up, then add them here.");
-    // Verified above that the caller manages this workspace.
-    await admin.upsert("workspace_members", { workspace_id: ctx.workspace.id, user_id: profile.id, role }, "workspace_id,user_id");
-    revalidatePath("/app/settings");
-    return undefined;
-  });
-}
-
 export async function removeMember(userId: string): Promise<ActionResult> {
   return safely(async () => {
-    const ctx = await workspaceForAction();
-    await ctx.db.remove("workspace_members", { workspace_id: ctx.workspace.id, user_id: z.string().uuid().parse(userId) });
+    const ctx = await workspaceForAction("read");
+    const target = z.string().uuid().parse(userId);
+    const leaving = target === ctx.user.id;
+    if (!leaving && !["owner", "admin"].includes(ctx.role)) throw new ActionError("Only owners and admins can remove people.");
+    const admin = getAdminDb();
+    const member = await admin.one<{ role: string }>("workspace_members", { workspace_id: ctx.workspace.id, user_id: target });
+    if (member?.role === "owner") throw new ActionError("The owner can't be removed from the workspace.");
+    await admin.remove("workspace_members", { workspace_id: ctx.workspace.id, user_id: target });
+    await admin.update("tasks", { workspace_id: ctx.workspace.id, assignee_id: target }, { assignee_id: null });
+    await logActivity(ctx, { action: "removed", summary: leaving ? "left the workspace" : "removed a member", href: "/app/settings?tab=workspace" });
     revalidatePath("/app/settings");
     return undefined;
   });

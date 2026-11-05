@@ -134,8 +134,8 @@ describe("checkUpload", () => {
 });
 
 describe("analytics calculations", () => {
-  const metric = { id: "m", key: "churn", label: "Churn", unit: "percent" as const, higher_is_better: false, is_demo: false };
-  const snap = (date: string, value: number) => ({ id: date, metric_id: "m", period_date: date, value, note: "", is_demo: false });
+  const metric = { id: "m", key: "churn", label: "Churn", unit: "percent" as const, higher_is_better: false, is_demo: false, source: "manual", is_custom: false, description: "", alert_below: null, alert_above: null };
+  const snap = (date: string, value: number) => ({ id: date, metric_id: "m", period_date: date, value, note: "", is_demo: false, source: "manual", created_at: date });
 
   it("sorts points and calculates change against the previous period", () => {
     const [s] = buildSeries([metric], [snap("2026-02-01", 5), snap("2026-01-01", 4)]);

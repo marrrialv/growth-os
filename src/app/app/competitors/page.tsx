@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CompetitorsClient, type CompetitorReport } from "@/components/app/competitors-client";
+import { CompetitorsClient, type CompetitorReport, type CompetitorSnapshot } from "@/components/app/competitors-client";
 import { LockedModule, PageHeader } from "@/components/app/primitives";
 import { PLANS, minimumPlanFor, planHasFeature } from "@/lib/billing/plans";
 import type { Competitor } from "@/lib/domain";
@@ -22,6 +22,9 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
   ]);
   const selectedReport = reports.find((r) => r.id === report) ?? null;
   const selectedCompetitor = selectedReport ? null : competitors.find((c) => c.id === competitor) ?? competitors[0] ?? null;
+  const history = selectedCompetitor
+    ? await db.select<CompetitorSnapshot>("competitor_snapshots", { where: { workspace_id: workspace.id, competitor_id: selectedCompetitor.id }, order: [{ column: "created_at", ascending: false }], limit: 20, columns: ["id", "changes", "source_url", "created_at"] })
+    : [];
   return (
     <>
       {header}
@@ -32,6 +35,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
         selectedReport={selectedReport}
         recStatuses={recStatuses}
         limit={PLANS[plan].maxCompetitors}
+        history={history}
       />
     </>
   );

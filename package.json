@@ -9,7 +9,7 @@
         "lint": "eslint",
         "test": "vitest run",
         "typecheck": "tsc --noEmit",
-        "test:e2e": "node tests/e2e/flow.mjs"
+        "test:e2e": "node tests/e2e/flow.mjs && node tests/e2e/platform.mjs"
     },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.4.0",

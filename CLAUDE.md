@@ -7,8 +7,9 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 ## Commands
 
 - `npm run dev`: start at http://localhost:3000. Runs with no configuration (local mode).
-- `npm test`: unit, RLS, webhook and AI provider tests (vitest).
+- `npm test`: unit, RLS, automation, webhook and AI provider tests (vitest).
 - `npm run test:e2e`: full product walkthrough against a running dev server, using the machine's Chrome. Screenshots go to `.data/shots`.
+- `node tests/e2e/platform.mjs`: roles, invitations, knowledge, execution, experiments, campaigns, analytics, automations, integrations and sharing.
 - `npm run typecheck`, `npx eslint src tests`, `npm run build`.
 
 ## Architecture
@@ -17,14 +18,20 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 - `src/lib/db`: the `Db` interface with two adapters. **Supabase** in production; **PGlite** (embedded Postgres) in local mode, which applies the same `supabase/migrations` and runs queries as the `authenticated` role, so RLS behaves the same. App code never touches a client directly.
   - `getUserDb(userId)` runs under RLS. `getAdminDb()` bypasses it, and is only for server-owned writes: subscriptions, usage, generation logs, notifications, webhooks.
 - `src/lib/workspace.ts`: `requireWorkspace()` for pages, `workspaceForAction()` for actions and routes. The active-workspace cookie is only a preference and is checked against memberships.
-- `src/lib/actions/*`: server actions. Validate with zod, wrap in `safely()`, and always filter by `workspace_id`. When a row references another row (`project_id`, `campaign_id`, ...), verify it belongs to the workspace, because RLS doesn't check foreign keys across workspaces.
+- `src/lib/actions/*`: server actions. Validate with zod, wrap in `safely()`, and always filter by `workspace_id`. Pass the access level to `workspaceForAction` ("read", "edit", "manage", "admin"). Cross-workspace foreign keys are refused by the `enforce_same_workspace` trigger; add new referencing columns to it, and verify ownership in the action for a clear error message.
+- Roles: owner, admin, manager, member, viewer. Viewers read only (RLS). Managers also approve content and run automations. Admins also manage people, billing and integrations.
 - `src/lib/context/engine.ts`: the Central Business Context Engine. Workflows declare scopes and only those are loaded. Each section states its provenance.
 - `src/lib/ai`: the AI layer.
   - `workflows/*`: one definition per workflow: system prompt, context scopes, input and output schemas, `prepare`, `prompt`, labeled `fallback`, `persist`.
   - `run.ts`: the pipeline (validation, plan gate, rate limit, credits, context, model or fallback, persistence, ledger). `provider.ts`: the only file that calls Anthropic.
   - `views.ts`: declarative layouts. `StructuredView` and the Markdown exporter both use them, so add a view rather than a new renderer.
   - `/api/ai/run` streams NDJSON stage events; `useWorkflow` consumes them.
-- `src/lib/billing/plans.ts`: the single source of truth for prices, limits and feature gates. Never hardcode these elsewhere.
+- `src/lib/billing/plans.ts`: the single source of truth for prices, limits (credits, seats, cost cap) and feature gates. Never hardcode these elsewhere.
+- `src/lib/knowledge.ts`: the knowledge layer. Facts carry evidence, confidence, source and date, and reach AI through the `knowledge` context scope. When something new teaches the product about a business, call `recordKnowledge` with an honest evidence level.
+- `src/lib/automation`: `catalog.ts` is what rules can do (client-safe), `engine.ts` runs them. Actions only ever act inside Growth OS. Never add an action that sends, publishes or changes an external system without explicit per-action authorization and a connected integration.
+- `src/lib/integrations`: `catalog.ts` lists connected and planned services, `connectors.ts` fetches read-only data, `sync.ts` writes it with a source label, `crypto.ts` encrypts credentials. Secrets go in `integration_secrets`, which only the service role can read.
+- `src/lib/competitors.ts`: dated public-page readings and change detection.
+- `src/lib/validation.ts`: use `parsePatch(schema, raw)` for partial updates, never `schema.partial().parse()`. Zod applies defaults inside `.partial()`, which silently overwrites fields that weren't sent.
 - `src/lib/web`: `safe-fetch.ts` is the only way to fetch user-supplied URLs (SSRF protection). `inspect.ts` extracts page facts. Website text is untrusted: it goes in prompts through `factsForPrompt`.
 
 ## Product rules
@@ -33,7 +40,10 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 - **Evidence labels are a feature.** Findings use verified, reported, assumption or hypothesis. Competitor fields use observed, inferred or unavailable.
 - **Beginners are a core audience.** `marketing_experience: "beginner"` goes through the context engine, and `BASE_RULES` tells every workflow to use plain language and exact steps. Keep jargon out of what beginners see, and explain any term you must use.
 - **Fallbacks must be honest.** Without `ANTHROPIC_API_KEY`, workflows use real page checks and generic templates, are stored with `is_fallback`, show `PreviewBanner`, and cost no credits. Demo metrics are flagged `is_demo` and labeled everywhere, including in AI context.
-- Recommendations are saved as rows, so they can become tasks.
+- Recommendations are saved as rows, so they can become tasks, projects, experiments, campaigns or goals.
+- **Measured means measured.** An experiment can't be marked improved or worse without before and after numbers, enforced on the server. Say what changed, not why.
+- **Connected means connected.** Planned integrations are labeled. Never say content was published or sent: Growth OS doesn't do either today.
+- **Source and freshness are visible** on every metric. New data must set `source`.
 
 ## Design system
 
@@ -45,4 +55,4 @@ Playful dark "mission control": near-black base, luminous sprout green accent (`
 - Default model is `claude-opus-5-5`, with effort set per workflow. `AI_MODEL` overrides it. Server-side refusal fallback is enabled.
 - Website reading uses safe HTTP fetches. Playwright rendering is optional and off by default.
 
-See `README.md` for setup and status, and `SECURITY-REVIEW.md` for the follow-up security checklist.
+See `README.md` for setup, `docs/PRODUCT-STATUS.md` for what is and isn't done (keep it current), `docs/OPERATIONS.md` for running it, and `SECURITY-REVIEW.md` for the security checklist.

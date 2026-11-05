@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   description:
     "Growth OS brings business intelligence, marketing, optimization and execution into one workspace for online businesses.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  openGraph: { type: "website", siteName: "Growth OS", title: "Growth OS: find exactly where your business can grow", description: "Audits, strategy, marketing, optimization, planning and measurement in one workspace that knows your business." },
+  twitter: { card: "summary", title: "Growth OS", description: "Find exactly where your business can grow, then get it done." },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

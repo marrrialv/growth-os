@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Log in" };
 
-export default function LoginPage() {
-  return <AuthForm mode="login" localMode={!isSupabaseConfigured} />;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next } = await searchParams;
+  return <AuthForm mode="login" localMode={!isSupabaseConfigured} next={next} />;
 }

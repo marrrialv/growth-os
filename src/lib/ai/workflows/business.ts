@@ -8,6 +8,7 @@ import { FetchFailedError, UnsafeUrlError } from "@/lib/web/safe-fetch";
 import { PLANS } from "@/lib/billing/plans";
 import { usageThisMonth } from "@/lib/workspace";
 import { BUSINESS_MODELS } from "@/lib/domain";
+import { recordKnowledge } from "@/lib/knowledge";
 import { hostnameOf } from "@/lib/utils";
 
 export const businessSummary = defineWorkflow({
@@ -110,6 +111,16 @@ function ruleBasedAudit(site: SiteFacts, business: { name: string; business_mode
   return { verified, seo, weaknesses, strengths, business };
 }
 
+function categoryForArea(area: string) {
+  const a = area.toLowerCase();
+  if (a.includes("pric")) return "pricing" as const;
+  if (a.includes("audience")) return "audience" as const;
+  if (a.includes("product")) return "products" as const;
+  if (a.includes("headline") || a.includes("position") || a.includes("value")) return "positioning" as const;
+  if (a.includes("action") || a.includes("trust") || a.includes("navigation")) return "funnel" as const;
+  return "other" as const;
+}
+
 export const websiteAudit = defineWorkflow<{ url: string }, z.infer<typeof AuditOutput>, SiteFacts>({
   id: "website_audit",
   label: "Website audit",
@@ -118,7 +129,7 @@ export const websiteAudit = defineWorkflow<{ url: string }, z.infer<typeof Audit
   feature: "audits",
   effort: "high",
   maxTokens: 24000,
-  scopes: ["profile", "goals", "competitors", "metrics"],
+  scopes: ["profile", "goals", "knowledge", "competitors", "metrics"],
   stages: ["Checking the URL is safe to read", "Reading your public pages", "Extracting messaging, CTAs and SEO basics", "Analyzing positioning and opportunities", "Saving the report"],
   input: z.object({ url: z.string().trim().min(3).max(2000) }),
   output: AuditOutput,
@@ -169,6 +180,7 @@ Task: Audit this business's website. You're given data extracted from its public
       })),
     };
   },
+  eventPayload: (output) => ({ issues: output.weaknesses.length, title: `${output.weaknesses.length} issues found` }),
   persist: async (output, input, site, env) => {
     const id = newId();
     const recommendations = await saveRecommendations(output.recommendations, { module: "intelligence", id }, env);
@@ -184,6 +196,26 @@ Task: Audit this business's website. You're given data extracted from its public
       report,
       is_fallback: env.isFallback,
     });
+    await recordKnowledge(env.db, env.workspaceId, [
+      ...output.verified_observations.slice(0, 20).map((o) => ({
+        category: categoryForArea(o.area),
+        statement: `${o.area}: ${o.observation}`,
+        evidence: "verified" as const,
+        confidence: "high" as const,
+        sourceType: "website" as const,
+        sourceLabel: `Website audit of ${hostnameOf(site.home.url)}`,
+        sourceRef: o.source || site.home.url,
+        dedupeKey: `audit:${hostnameOf(site.home.url)}:${o.area.toLowerCase()}`,
+      })),
+      ...output.opportunities.slice(0, 8).map((o) => ({
+        category: "funnel" as const,
+        statement: o.statement,
+        evidence: (o.evidence === "verified" ? "observed" : "hypothesis") as "observed" | "hypothesis",
+        confidence: "medium" as const,
+        sourceType: "audit" as const,
+        sourceLabel: `Website audit of ${hostnameOf(site.home.url)}`,
+      })),
+    ], env.userId);
     return {
       id,
       href: `/app/intelligence?audit=${id}`,

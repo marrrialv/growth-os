@@ -4,7 +4,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Create your account" };
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ path?: string }> }) {
-  const { path } = await searchParams;
-  return <AuthForm mode="signup" localMode={!isSupabaseConfigured} beginner={path === "beginner"} />;
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ path?: string; next?: string }> }) {
+  const { path, next } = await searchParams;
+  return <AuthForm mode="signup" localMode={!isSupabaseConfigured} beginner={path === "beginner"} next={next} />;
 }

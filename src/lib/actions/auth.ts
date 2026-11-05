@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getAdminDb } from "@/lib/db";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
 import { sendEmail, welcomeEmail } from "@/lib/email";
+import { allowRequest, clientIp } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LOCAL_SESSION_COOKIE, createSessionToken, localSignIn, localSignUp } from "@/lib/auth/local";
 
@@ -15,6 +16,12 @@ const Credentials = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address."),
   password: z.string().min(8, "Use at least 8 characters.").max(200),
 });
+
+/** Only internal invitation links may be returned to, so this can't become an open redirect. */
+function safeNext(value: FormDataEntryValue | null) {
+  const next = typeof value === "string" ? value : "";
+  return /^\/invite\/[\w-]{20,200}$/.test(next) ? next : null;
+}
 
 async function setLocalSession(userId: string) {
   const { token, maxAge } = createSessionToken(userId);
@@ -31,6 +38,10 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   const parsed = Credentials.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password } = parsed.data;
+  const ip = await clientIp();
+  if (!(await allowRequest(`login:ip:${ip}`, 30, 900)) || !(await allowRequest(`login:email:${email}`, 8, 900))) {
+    return { error: "Too many attempts. Please wait a few minutes and try again." };
+  }
 
   let userId: string;
   if (isSupabaseConfigured) {
@@ -47,7 +58,7 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   const profile = await getAdminDb().one<{ preferences: { startPage?: string } }>("profiles", { id: userId });
   const start = profile?.preferences?.startPage;
   // Only ever an internal path, validated when saved and checked again here.
-  redirect(start?.startsWith("/app") ? start : "/app");
+  redirect(safeNext(form.get("next")) ?? (start?.startsWith("/app") ? start : "/app"));
 }
 
 export async function signUp(_prev: AuthState, form: FormData): Promise<AuthState> {
@@ -58,13 +69,16 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password, fullName } = parsed.data;
+  if (!(await allowRequest(`signup:ip:${await clientIp()}`, 10, 3600))) {
+    return { error: "Too many attempts. Please wait a while and try again." };
+  }
 
   if (isSupabaseConfigured) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName }, emailRedirectTo: `${publicEnv.appUrl}/auth/callback` },
+      options: { data: { full_name: fullName }, emailRedirectTo: `${publicEnv.appUrl}/auth/callback${safeNext(form.get("next")) ? `?next=${encodeURIComponent(safeNext(form.get("next"))!)}` : ""}` },
     });
     if (error) return { error: "We couldn't create that account. Try a different email or log in." };
     if (!data.session) return { message: "Check your email to confirm your account, then log in." };
@@ -74,7 +88,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     await setLocalSession(result.userId);
   }
   await sendEmail({ to: email, ...welcomeEmail(fullName) });
-  redirect(form.get("path") === "beginner" ? "/onboarding?path=beginner" : "/onboarding");
+  redirect(safeNext(form.get("next")) ?? (form.get("path") === "beginner" ? "/onboarding?path=beginner" : "/onboarding"));
 }
 
 export async function signOut() {
@@ -85,4 +99,27 @@ export async function signOut() {
     (await cookies()).delete(LOCAL_SESSION_COOKIE);
   }
   redirect("/");
+}
+
+/** Sends a reset link. The response is the same whether or not the account exists. */
+export async function requestPasswordReset(_prev: AuthState, form: FormData): Promise<AuthState> {
+  const parsed = z.string().trim().toLowerCase().email("Enter a valid email address.").safeParse(form.get("email"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!(await allowRequest(`reset:${await clientIp()}`, 5, 900))) return { error: "Too many attempts. Please wait a few minutes." };
+  if (!isSupabaseConfigured) {
+    return { error: "Password reset needs Supabase. In local mode, create a new local account instead." };
+  }
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${publicEnv.appUrl}/auth/callback?next=/reset-password` });
+  return { message: "If that email has an account, a reset link is on its way." };
+}
+
+export async function completePasswordReset(_prev: AuthState, form: FormData): Promise<AuthState> {
+  const parsed = z.string().min(8, "Use at least 8 characters.").max(200).safeParse(form.get("password"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!isSupabaseConfigured) return { error: "Password reset needs Supabase." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data });
+  if (error) return { error: "That link has expired. Please request a new one." };
+  redirect("/app");
 }

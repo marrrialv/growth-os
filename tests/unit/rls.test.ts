@@ -23,8 +23,8 @@ beforeAll(async () => {
   bobId = await createUser("bob@example.com");
   alice = new PgliteDb(aliceId);
   bob = new PgliteDb(bobId);
-  aliceWs = await alice.rpc<string>("create_workspace", { p_name: "Alice Co" });
-  bobWs = await bob.rpc<string>("create_workspace", { p_name: "Bob Co" });
+  aliceWs = await new PgliteDb(null).rpc<string>("create_workspace", { p_name: "Alice Co", p_owner: aliceId });
+  bobWs = await new PgliteDb(null).rpc<string>("create_workspace", { p_name: "Bob Co", p_owner: bobId });
   await alice.insert("tasks", { workspace_id: aliceWs, title: "Alice's task" });
 });
 

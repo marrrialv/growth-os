@@ -9,7 +9,7 @@ export type ViewBlock =
   | { key: string; kind: "recommendations"; title: string }
   | { key: string; kind: "list"; title: string; copy?: boolean }
   | { key: string; kind: "fields"; title: string; fields: [string, string][] }
-  | { key: string; kind: "cards"; title: string; heading: string; meta?: string; fields: [string, string][]; copyField?: string }
+  | { key: string; kind: "cards"; title: string; heading: string; meta?: string; fields: [string, string][]; copyField?: string; trackAsExperiment?: boolean }
   | { key: string; kind: "checks"; title: string }
   | { key: string; kind: "kv"; title: string; labelKey: string; valueKey: string; copy?: boolean; sourceKey?: string };
 
@@ -59,7 +59,7 @@ export const VIEWS: Record<string, ViewBlock[]> = {
     { key: "value_propositions", kind: "list", title: "Value propositions", copy: true },
     { key: "alternative_messaging", kind: "cards", title: "Alternative messaging", heading: "angle", fields: [["Headline", "headline"], ["Subhead", "subhead"]] },
     { key: "page_structure", kind: "cards", title: "Page structure", heading: "section", meta: "purpose", fields: [["Headline", "headline"], ["Body", "body"], ["CTA", "cta"]], copyField: "body" },
-    { key: "ab_tests", kind: "cards", title: "A/B tests", heading: "hypothesis", fields: [["Control", "control"], ["Variant", "variant"], ["Primary metric", "metric"]] },
+    { key: "ab_tests", kind: "cards", title: "A/B tests", heading: "hypothesis", fields: [["Control", "control"], ["Variant", "variant"], ["Primary metric", "metric"]], trackAsExperiment: true },
     { key: "trust_signals", kind: "cards", title: "Trust signals", heading: "signal", fields: [["Where", "placement"], ["Why", "why"]] },
     { key: "recommendations", kind: "recommendations", title: "Recommendations" },
   ],

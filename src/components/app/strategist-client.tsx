@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, MessageSquarePlus, Trash2 } from "lucide-react";
+import { ArrowUp, Gavel, MessageSquarePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +13,8 @@ import { useWorkflow } from "@/lib/ai/client";
 import type { RecommendationT } from "@/lib/ai/schemas";
 import { cn } from "@/lib/utils";
 import { TimeAgo, ConfirmDialog, ContextChips, ErrorNote, PreviewBanner, WorkflowProgress, toastAction } from "./primitives";
+import { FeedbackButtons } from "./feedback-buttons";
+import { DecisionDialog } from "./knowledge-client";
 import { RecommendationCard } from "./structured-view";
 import type { RecStatuses } from "./studio";
 
@@ -57,6 +59,7 @@ export function StrategistClient({
   const [question, setQuestion] = useState(initialQuestion ?? "");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deciding, setDeciding] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
   const ask = async (text: string) => {
@@ -148,6 +151,12 @@ export function StrategistClient({
                 {(message.structured?.sources_used?.length ?? 0) > 0 && (
                   <p className="text-muted-foreground text-xs leading-relaxed">Drew on: {message.structured!.sources_used!.join(", ")}</p>
                 )}
+                {!running && (
+                  <div className="flex flex-wrap items-center gap-2" data-no-print>
+                    <Button size="sm" variant="ghost" onClick={() => setDeciding(true)}><Gavel /> Save a decision</Button>
+                    {message === messages[messages.length - 1] && run.result && !run.result.isFallback && <FeedbackButtons generationId={run.result.generationId} />}
+                  </div>
+                )}
                 {message === messages[messages.length - 1] && !running && (message.structured?.follow_up_questions?.length ?? 0) > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {message.structured!.follow_up_questions!.map((q) => (
@@ -199,6 +208,7 @@ export function StrategistClient({
           )}
           <Button type="submit" size="icon" disabled={running || question.trim().length < 2} aria-label="Send"><ArrowUp /></Button>
         </form>
+        <DecisionDialog open={deciding} onOpenChange={setDeciding} threadId={threadId} />
         {threadId && (
           <ConfirmDialog
             open={confirmDelete}

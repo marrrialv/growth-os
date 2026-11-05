@@ -1,20 +1,23 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ExternalLink, FileBarChart, Plus, RefreshCw, Swords, Trash2 } from "lucide-react";
+import { ExternalLink, FileBarChart, History, Plus, RefreshCw, Swords, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { addCompetitor, deleteCompetitor, deleteCompetitorReport } from "@/lib/actions/library";
+import { refreshCompetitorNow } from "@/lib/actions/platform";
 import { useWorkflow } from "@/lib/ai/client";
 import { VIEWS } from "@/lib/ai/views";
 import type { Competitor } from "@/lib/domain";
 import { cn, formatDate, hostnameOf } from "@/lib/utils";
 import { ConfirmDialog, EmptyState, ErrorNote, EvidenceBadge, Field, PreviewBanner, WorkflowProgress, toastAction } from "./primitives";
+import { ShareButton } from "./share-button";
 import { StructuredView } from "./structured-view";
 import type { RecStatuses } from "./studio";
 
@@ -38,6 +41,8 @@ const FIELDS: [string, string][] = [
   ["Visible marketing", "marketing_approaches"],
 ];
 
+export type CompetitorSnapshot = { id: string; changes: { label: string; before: string; after: string }[]; source_url: string; created_at: string };
+
 type FieldValue = { finding: string; status: string; source: string };
 
 export function CompetitorsClient({
@@ -47,7 +52,9 @@ export function CompetitorsClient({
   selectedReport,
   recStatuses,
   limit,
+  history,
 }: {
+  history: CompetitorSnapshot[];
   competitors: Competitor[];
   reports: CompetitorReport[];
   selectedCompetitor: Competitor | null;
@@ -137,6 +144,7 @@ export function CompetitorsClient({
                 <h2 className="text-lg font-medium tracking-tight">{selectedReport.title}</h2>
                 <p className="text-muted-foreground text-xs">{formatDate(selectedReport.created_at)}</p>
               </div>
+              <ShareButton entityType="competitor_report" entityId={selectedReport.id} className="ml-auto" />
               <Button size="sm" variant="ghost" onClick={() => setConfirmDelete({ kind: "report", id: selectedReport.id, name: selectedReport.title })} aria-label="Delete report"><Trash2 /></Button>
             </div>
             <PreviewBanner show={selectedReport.is_fallback} />
@@ -179,6 +187,7 @@ export function CompetitorsClient({
                 </a>
               </div>
               <div className="flex items-center gap-1.5">
+                <RefreshButton id={selectedCompetitor.id} disabled={busy} />
                 <Button size="sm" onClick={() => void runAnalyze(selectedCompetitor.id)} disabled={busy}>
                   <RefreshCw /> {analysis ? "Re-analyze" : "Analyze"}
                 </Button>
@@ -204,6 +213,8 @@ export function CompetitorsClient({
                     );
                   })}
                 </dl>
+                <p className="text-muted-foreground mt-2 text-xs">Read from public pages on {selectedCompetitor.analyzed_at ? formatDate(selectedCompetitor.analyzed_at) : "an unknown date"}. Pages may have changed since.</p>
+                <ChangeHistory history={history} />
               </>
             ) : (
               <EmptyState icon={Swords} title="Not analyzed yet" body="Growth OS will read this competitor's public homepage and pricing page, and mark anything it can't find as unavailable." action={<Button onClick={() => void runAnalyze(selectedCompetitor.id)}>Analyze now</Button>} />
@@ -243,6 +254,52 @@ export function CompetitorsClient({
         }}
       />
     </div>
+  );
+}
+
+function RefreshButton({ id, disabled }: { id: string; disabled: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={disabled || pending}
+      onClick={() =>
+        start(async () => {
+          const { ok, data } = await toastAction(refreshCompetitorNow(id));
+          if (ok && data) {
+            toast.success(data.first ? "First reading saved. Future checks compare against it." : data.changes ? `${data.changes} change${data.changes === 1 ? "" : "s"} found` : "No changes on their public pages");
+            router.refresh();
+          }
+        })
+      }
+    >
+      <History /> {pending ? "Checking…" : "Check for changes"}
+    </Button>
+  );
+}
+
+function ChangeHistory({ history }: { history: CompetitorSnapshot[] }) {
+  const changes = history.filter((h) => h.changes?.length);
+  return (
+    <section className="mt-7">
+      <h3 className="section-label mb-2">What changed</h3>
+      {changes.length === 0 ? (
+        <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-5 text-center text-[0.8125rem]">{history.length ? "No changes seen on their public pages yet." : "Nothing to compare yet. Readings are saved each time their pages are checked."}</p>
+      ) : (
+        <ul className="panel divide-y">
+          {changes.map((h) => (
+            <li key={h.id} className="px-4 py-3 text-[0.8125rem] leading-relaxed">
+              <p className="text-muted-foreground text-xs">{formatDate(h.created_at)} · <span className="break-all">{h.source_url}</span></p>
+              {h.changes.map((c) => (
+                <p key={c.label} className="mt-1"><span className="font-medium">{c.label}:</span> <span className="text-muted-foreground line-through">{c.before || "nothing"}</span> → {c.after || "removed"}</p>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

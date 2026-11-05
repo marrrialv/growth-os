@@ -1,21 +1,24 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { Download, FolderPlus, PenLine, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { BookmarkPlus, Download, FolderPlus, History, PenLine, RefreshCw, Save, Sparkles, Trash2, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/ui/app-select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { assignAssetCampaign, createCampaign, deleteAsset, deleteCampaign, saveMarketingEdits, updateCampaign } from "@/lib/actions/library";
+import { deleteTemplate, listAssetVersions, restoreAssetVersion, saveTemplate, setAssetApproval } from "@/lib/actions/platform";
 import { ASSET_GROUPS, ASSET_TYPES, PLATFORMS, TONES } from "@/lib/ai/catalog";
 import { useWorkflow } from "@/lib/ai/client";
 import { downloadText } from "@/lib/ai/views";
 import type { Campaign, GeneratedAsset } from "@/lib/domain";
 import { cn } from "@/lib/utils";
+import { FeedbackButtons } from "./feedback-buttons";
+import { ShareButton } from "./share-button";
 import { TimeAgo, ConfirmDialog, ContextChips, CopyButton, EmptyState, ErrorNote, Field, PreviewBanner, WorkflowProgress, toastAction } from "./primitives";
 
 type Piece = { label: string; content: string; notes: string };
@@ -29,7 +32,11 @@ export function MarketingStudio({
   campaigns,
   activeCampaign,
   defaultAudience,
+  templates,
+  canApprove,
 }: {
+  templates: { id: string; name: string; inputs: Record<string, string> }[];
+  canApprove: boolean;
   assets: GeneratedAsset[];
   selected: GeneratedAsset | null;
   campaigns: Campaign[];
@@ -66,8 +73,19 @@ export function MarketingStudio({
       router.refresh();
     }
   };
+  const applyTemplate = (inputs: Record<string, string>) => {
+    if (inputs.assetType) setAssetType(inputs.assetType);
+    setObjective(inputs.objective ?? "");
+    setAudience(inputs.audience ?? defaultAudience);
+    setPlatform(inputs.platform || "Any");
+    if (inputs.tone) setTone(inputs.tone);
+    setFormat(inputs.format ?? "");
+    setDetails(inputs.details ?? "");
+  };
   const generate = async () => finish((await run.run({ ...brief(), refine: null }))?.href);
-  const refine = async (instruction: string, previous: string) => finish((await run.run({ ...brief(), refine: { previous, instruction } }))?.href);
+  // Regenerating and refining add a version to the same asset, so earlier text can always be restored.
+  const regenerate = async () => finish((await run.run({ ...brief(), refine: null, assetId: selected?.id ?? null }))?.href);
+  const refine = async (instruction: string, previous: string) => finish((await run.run({ ...brief(), refine: { previous, instruction }, assetId: selected?.id ?? null }))?.href);
 
   const running = run.status === "running";
   const visibleAssets = activeCampaign ? assets.filter((a) => a.campaign_id === activeCampaign) : assets;
@@ -78,6 +96,7 @@ export function MarketingStudio({
     <div className="grid gap-6 xl:grid-cols-[19rem_minmax(0,1fr)_14rem]">
       <div className="xl:sticky xl:top-20 xl:self-start">
         <div className="panel space-y-3.5 p-4">
+          <TemplateBar templates={templates} onApply={applyTemplate} brief={() => brief() as unknown as Record<string, unknown>} />
           <Field label="What to create" htmlFor="asset-type">
             <AppSelect id="asset-type" value={assetType} onChange={setAssetType} options={assetOptions} />
             <p className="text-muted-foreground text-xs">{ASSET_GROUPS.find((g) => ASSET_TYPES.find((a) => a.id === assetType)?.group === g)}</p>
@@ -121,7 +140,7 @@ export function MarketingStudio({
               {run.status === "error" && <div className="mb-4"><ErrorNote message={run.error!} code={run.errorCode} onRetry={generate} /></div>}
               {run.result && <ContextChips sources={run.result.sources} />}
               {selected ? (
-                <AssetEditor key={`${selected.id}:${selected.updated_at}`} asset={selected} campaigns={campaignOptions} onRegenerate={generate} onRefine={refine} />
+                <AssetEditor key={`${selected.id}:${selected.updated_at}`} asset={selected} campaigns={campaignOptions} onRegenerate={regenerate} onRefine={refine} canApprove={canApprove} />
               ) : (
                 run.status !== "error" && (
                   <EmptyState icon={PenLine} title="Your drafts will appear here" body="Choose a format, set the objective and generate. Everything is saved, editable and exportable." className="min-h-96 justify-center" />
@@ -179,7 +198,9 @@ function AssetEditor({
   campaigns,
   onRegenerate,
   onRefine,
+  canApprove,
 }: {
+  canApprove: boolean;
   asset: GeneratedAsset;
   campaigns: { value: string; label: string }[];
   onRegenerate: () => void;
@@ -193,6 +214,7 @@ function AssetEditor({
   const [saving, startSave] = useTransition();
   const [instruction, setInstruction] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [versions, setVersions] = useState(false);
 
   const edit = (index: number, content: string) => {
     setPieces((all) => all.map((p, i) => (i === index ? { ...p, content } : p)));
@@ -230,6 +252,8 @@ function AssetEditor({
         <CopyButton text={markdown} label="Copy all" className="mx-1" />
         <Button size="sm" variant="outline" onClick={() => downloadText(`${title}.md`, markdown)}><Download /> Export</Button>
         <Button size="sm" variant="outline" onClick={onRegenerate}><RefreshCw /> Regenerate</Button>
+        <ShareButton entityType="asset" entityId={asset.id} />
+        <Button size="sm" variant="ghost" onClick={() => setVersions(true)}><History /> v{asset.version}</Button>
         <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(true)} aria-label="Delete asset"><Trash2 /></Button>
       </div>
 
@@ -276,7 +300,22 @@ function AssetEditor({
           {output.assumptions?.length > 0 && <p>Assumes: {output.assumptions.join("; ")}</p>}
         </div>
       )}
-      <div className="mt-4 max-w-xs">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        {asset.generation_id && !asset.is_fallback ? <FeedbackButtons generationId={asset.generation_id} /> : <span />}
+        <p className="text-muted-foreground text-xs">Growth OS doesn&apos;t publish or send anything. Copy this into the platform when it&apos;s ready.</p>
+      </div>
+      <div className="mt-4 grid max-w-lg gap-3 sm:grid-cols-2">
+        <Field label="Approval" htmlFor="asset-approval">
+          <AppSelect
+            id="asset-approval"
+            value={asset.approval}
+            options={[{ value: "draft", label: "Draft" }, { value: "in_review", label: "In review" }, ...(canApprove || asset.approval === "approved" ? [{ value: "approved", label: "Approved" }] : [])]}
+            onChange={async (value) => {
+              const { ok } = await toastAction(setAssetApproval(asset.id, value));
+              if (ok) router.refresh();
+            }}
+          />
+        </Field>
         <Field label="Campaign" htmlFor="asset-campaign">
           <AppSelect
             id="asset-campaign"
@@ -289,6 +328,7 @@ function AssetEditor({
           />
         </Field>
       </div>
+      {versions && <VersionsDialog asset={asset} onClose={() => setVersions(false)} />}
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
@@ -302,6 +342,97 @@ function AssetEditor({
           }
         }}
       />
+    </div>
+  );
+}
+
+type VersionRow = { id: string; version: number; title: string; content: Record<string, unknown>; note: string; created_at: string };
+
+function VersionsDialog({ asset, onClose }: { asset: GeneratedAsset; onClose: () => void }) {
+  const router = useRouter();
+  const [rows, setRows] = useState<VersionRow[] | null>(null);
+  const [pending, start] = useTransition();
+  useEffect(() => {
+    let live = true;
+    void listAssetVersions(asset.id).then((result) => {
+      if (live) setRows(result.ok ? result.data : []);
+    });
+    return () => {
+      live = false;
+    };
+  }, [asset.id]);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Version history</DialogTitle></DialogHeader>
+        <p className="text-muted-foreground text-[0.8125rem]">This is version {asset.version}. Restoring keeps the current text in history, so nothing is lost.</p>
+        {rows === null ? (
+          <div className="shimmer h-12 rounded-lg" aria-hidden />
+        ) : rows.length === 0 ? (
+          <p className="text-muted-foreground py-6 text-center text-[0.8125rem]">No earlier versions yet.</p>
+        ) : (
+          <ul className="divide-y rounded-lg border">
+            {rows.map((row) => (
+              <li key={row.id} className="flex items-center gap-3 px-3 py-2 text-[0.8125rem]">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">v{row.version}: {row.title}</span>
+                  <span className="text-muted-foreground block truncate text-xs">{row.note} · <TimeAgo date={row.created_at} /></span>
+                </span>
+                <Button size="sm" variant="outline" disabled={pending} onClick={() => start(async () => { const { ok } = await toastAction(restoreAssetVersion(asset.id, row.id), "Restored"); if (ok) { onClose(); router.refresh(); } })}>Restore</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TemplateBar({ templates, onApply, brief }: { templates: { id: string; name: string; inputs: Record<string, string> }[]; onApply: (inputs: Record<string, string>) => void; brief: () => Record<string, unknown> }) {
+  const router = useRouter();
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex items-center gap-1.5">
+      {templates.length > 0 && (
+        <div className="min-w-0 flex-1">
+          <AppSelect aria-label="Start from a saved brief" placeholder="Saved briefs" value="" onChange={(id) => { const t = templates.find((x) => x.id === id); if (t) onApply(t.inputs); }} options={templates.map((t) => ({ value: t.id, label: t.name }))} />
+        </div>
+      )}
+      <Button type="button" size="sm" variant="ghost" className={templates.length ? "" : "w-full"} onClick={() => setNaming(true)}><BookmarkPlus /> Save brief</Button>
+      <Dialog open={naming} onOpenChange={setNaming}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Save this brief</DialogTitle></DialogHeader>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              start(async () => {
+                const { ok } = await toastAction(saveTemplate("marketing", name, brief()), "Saved. Find it at the top of this form.");
+                if (ok) {
+                  setName("");
+                  setNaming(false);
+                  router.refresh();
+                }
+              });
+            }}
+          >
+            <Field label="Name" htmlFor="tpl-name"><Input id="tpl-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Weekly LinkedIn posts" required autoFocus /></Field>
+            {templates.length > 0 && (
+              <ul className="divide-y rounded-lg border">
+                {templates.map((t) => (
+                  <li key={t.id} className="flex items-center justify-between gap-2 px-3 py-1.5 text-[0.8125rem]">
+                    <span className="truncate">{t.name}</span>
+                    <button type="button" aria-label={`Delete ${t.name}`} className="text-muted-foreground hover:text-destructive" onClick={() => start(async () => { const { ok } = await toastAction(deleteTemplate(t.id)); if (ok) router.refresh(); })}><Trash2 className="size-3.5" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <DialogFooter><Button type="submit" disabled={pending || !name.trim()}>Save</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

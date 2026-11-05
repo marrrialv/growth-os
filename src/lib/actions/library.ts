@@ -6,7 +6,8 @@ import { PLANS } from "@/lib/billing/plans";
 import { ALL_METRICS, type Metric } from "@/lib/domain";
 import { addDays, isoDate } from "@/lib/utils";
 import { validatePublicUrl } from "@/lib/web/safe-fetch";
-import { ActionError, workspaceForAction } from "@/lib/workspace";
+import { ActionError, logActivity, workspaceForAction } from "@/lib/workspace";
+import { parsePatch } from "@/lib/validation";
 import { type ActionResult, safely } from "./result";
 
 const Id = z.string().uuid();
@@ -23,11 +24,14 @@ export async function saveMarketingEdits(id: string, raw: unknown): Promise<Acti
   return safely(async () => {
     const ctx = await workspaceForAction();
     const input = AssetContent.parse(raw);
-    const asset = await ctx.db.one<{ content: Record<string, unknown> }>("generated_assets", { id: Id.parse(id), workspace_id: ctx.workspace.id });
+    const asset = await ctx.db.one<{ content: Record<string, unknown>; version: number; title: string }>("generated_assets", { id: Id.parse(id), workspace_id: ctx.workspace.id });
     if (!asset) throw new ActionError("That asset wasn't found.");
+    // The previous text is kept, so any edit can be undone.
+    await ctx.db.insert("asset_versions", { asset_id: id, workspace_id: ctx.workspace.id, version: asset.version, title: asset.title, content: asset.content, note: "Before your edit", created_by: ctx.user.id });
     await ctx.db.update("generated_assets", { id, workspace_id: ctx.workspace.id }, {
       title: input.title,
       content: { ...asset.content, title: input.title, pieces: input.pieces },
+      version: asset.version + 1,
     });
     revalidatePath("/app/marketing");
     return undefined;
@@ -61,13 +65,25 @@ const CampaignFields = z.object({
   audience: z.string().trim().max(1000).default(""),
   brief: z.string().trim().max(6000).default(""),
   status: z.enum(["draft", "active", "completed", "archived"]).default("draft"),
+  channels: z.array(z.string().trim().max(40)).max(12).default([]),
+  budget: z.string().trim().max(120).default(""),
+  kpis: z.string().trim().max(1000).default(""),
+  start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
+  end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
+  persona_id: Id.nullable().default(null),
+  metric_id: Id.nullable().default(null),
+  results_summary: z.string().trim().max(3000).default(""),
 });
 
 export async function createCampaign(raw: unknown): Promise<ActionResult<{ id: string; name: string }>> {
   return safely(async () => {
     const ctx = await workspaceForAction();
     const [row] = await ctx.db.insert<{ id: string; name: string }>("campaigns", { ...CampaignFields.parse(raw), workspace_id: ctx.workspace.id });
+    await logActivity(ctx, { action: "created", summary: `created the campaign "${row.name}"`, entityType: "campaign", entityId: row.id, href: `/app/campaigns?campaign=${row.id}` });
+    const { emitEvent } = await import("@/lib/automation/engine");
+    await emitEvent(ctx.workspace.id, "campaign_created", { entityId: row.id, title: row.name, href: `/app/campaigns?campaign=${row.id}` }, `campaign:${row.id}`).catch((e) => console.error("Automation event failed:", e.message));
     revalidatePath("/app/marketing");
+    revalidatePath("/app/campaigns");
     return row;
   });
 }
@@ -75,7 +91,7 @@ export async function createCampaign(raw: unknown): Promise<ActionResult<{ id: s
 export async function updateCampaign(id: string, raw: unknown): Promise<ActionResult> {
   return safely(async () => {
     const ctx = await workspaceForAction();
-    await ctx.db.update("campaigns", { id: Id.parse(id), workspace_id: ctx.workspace.id }, CampaignFields.partial().parse(raw));
+    await ctx.db.update("campaigns", { id: Id.parse(id), workspace_id: ctx.workspace.id }, parsePatch(CampaignFields, raw));
     revalidatePath("/app/marketing");
     return undefined;
   });
@@ -111,6 +127,7 @@ export async function addCompetitor(raw: unknown): Promise<ActionResult<{ id: st
       website_url: z.string().trim().min(3, "Enter their website.").max(500),
       notes: z.string().trim().max(2000).default(""),
     }).parse(raw);
+    await logActivity(ctx, { action: "added", summary: `added the competitor ${input.name}`, href: "/app/competitors" });
     const limit = PLANS[ctx.plan].maxCompetitors;
     const existing = await ctx.db.select("competitor_profiles", { where: { workspace_id: ctx.workspace.id }, columns: ["id"] });
     if (existing.length >= limit) {
@@ -196,7 +213,10 @@ export async function recordMetric(raw: unknown): Promise<ActionResult> {
     }).parse(raw);
     const metric = await ctx.db.one("metrics", { id: input.metric_id, workspace_id: ctx.workspace.id });
     if (!metric) throw new ActionError("That metric wasn't found.");
-    await ctx.db.upsert("metric_snapshots", { ...input, workspace_id: ctx.workspace.id, is_demo: false }, "metric_id,period_date");
+    await ctx.db.upsert("metric_snapshots", { ...input, workspace_id: ctx.workspace.id, is_demo: false, source: "manual" }, "metric_id,period_date");
+    await logActivity(ctx, { action: "recorded", summary: "recorded a new metric value", entityType: "metric", entityId: input.metric_id, href: "/app/analytics" });
+    const { emitEvent } = await import("@/lib/automation/engine");
+    await emitEvent(ctx.workspace.id, "metric_recorded", { entityId: input.metric_id, metricId: input.metric_id, title: `New value: ${input.value}`, href: "/app/analytics" }).catch((e) => console.error("Automation event failed:", e.message));
     revalidatePath("/app/analytics");
     revalidatePath("/app");
     return undefined;
@@ -298,7 +318,7 @@ export async function deleteGoal(id: string): Promise<ActionResult> {
 
 export async function markNotificationsRead(): Promise<ActionResult> {
   return safely(async () => {
-    const ctx = await workspaceForAction();
+    const ctx = await workspaceForAction("read");
     await ctx.db.update("notifications", { workspace_id: ctx.workspace.id, read_at: null }, { read_at: new Date().toISOString() });
     revalidatePath("/app", "layout");
     return undefined;

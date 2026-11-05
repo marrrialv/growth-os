@@ -12,15 +12,16 @@ import {
   WorkspaceTab,
   type FileRow,
   type GenerationRow,
+  type InviteRow,
   type Member,
   type Prefs,
 } from "@/components/app/settings-client";
 import { PLANS, PLAN_ORDER, type PlanId } from "@/lib/billing/plans";
-import { priceIdFor } from "@/lib/billing/stripe";
+import { listInvoices, priceIdFor } from "@/lib/billing/stripe";
 import { isAiConfigured, isEmailConfigured, isStripeConfigured, isSupabaseConfigured, publicEnv } from "@/lib/env";
 import { SETTINGS_TABS } from "@/lib/domain";
-import { cn } from "@/lib/utils";
-import { requireWorkspace, usageThisMonth } from "@/lib/workspace";
+import { cn, isPast } from "@/lib/utils";
+import { currentPeriodMonth, requireWorkspace, usageThisMonth } from "@/lib/workspace";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -49,10 +50,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         const p = profiles.find((x) => x.id === r.user_id);
         return { ...r, email: p?.email ?? "", full_name: p?.full_name ?? "" };
       });
-      panel = <WorkspaceTab name={workspace.name} role={role} members={members} currentUserId={user.id} />;
+      // Pending invitations are only visible to people who can manage them; RLS returns none otherwise.
+      const pending = await db.select<InviteRow & { accepted_at: string | null }>("workspace_invites", { where: { workspace_id: workspace.id, accepted_at: null }, order: [{ column: "created_at", ascending: false }] });
+      const invites = pending.filter((i) => !isPast(i.expires_at));
+      panel = <WorkspaceTab name={workspace.name} role={role} members={members} invites={invites} seatLimit={PLANS[plan].maxMembers} currentUserId={user.id} emailOn={isEmailConfigured()} />;
       break;
     }
-    case "subscription":
+    case "subscription": {
+      const invoices = await listInvoices(subscription.stripe_customer_id);
       panel = (
         <SubscriptionTab
           plan={plan}
@@ -61,15 +66,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           cancelAtPeriodEnd={subscription.cancel_at_period_end}
           hasCustomer={Boolean(subscription.stripe_subscription_id)}
           stripeConfigured={isStripeConfigured()}
-          canManage={role !== "member"}
+          canManage={["owner", "admin"].includes(role)}
+          invoices={invoices}
+          trialEndsAt={subscription.trial_ends_at}
+          paymentFailed={Boolean(subscription.payment_failed_at)}
           isProduction={process.env.NODE_ENV === "production"}
           stripePrices={Object.fromEntries(PLAN_ORDER.map((id) => [id, Boolean(priceIdFor(id))])) as Record<PlanId, boolean>}
         />
       );
       break;
+    }
     case "usage": {
-      const [usage, generations] = await Promise.all([
+      const [usage, costs, generations] = await Promise.all([
         usageThisMonth(workspace.id),
+        db.select<{ cost_usd: number }>("ai_generations", { where: { workspace_id: workspace.id, created_at: { gte: currentPeriodMonth() } }, columns: ["cost_usd"] }),
         db.select<GenerationRow>("ai_generations", { where: { workspace_id: workspace.id }, order: [{ column: "created_at", ascending: false }], limit: 15 }),
       ]);
       const grouped = new Map<string, { workflow: string; credits: number; runs: number }>();
@@ -88,6 +98,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           byWorkflow={[...grouped.values()].sort((a, b) => b.credits - a.credits)}
           generations={generations}
           aiConfigured={isAiConfigured()}
+          costUsd={costs.reduce((sum, row) => sum + Number(row.cost_usd), 0)}
+          showCost={["owner", "admin"].includes(role)}
         />
       );
       break;
@@ -96,10 +108,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       panel = <NotificationsTab prefs={prefs} emailConfigured={isEmailConfigured()} />;
       break;
     case "integrations": {
-      const rows = await db.select<{ provider: string }>("integrations", { where: { workspace_id: workspace.id }, columns: ["provider"] });
       panel = (
         <IntegrationsTab
-          interested={rows.map((r) => r.provider)}
           services={[
             { name: "Database and auth", on: isSupabaseConfigured, note: isSupabaseConfigured ? "Supabase" : "Local mode: embedded database" },
             { name: "AI", on: isAiConfigured(), note: isAiConfigured() ? "Anthropic Claude" : "Preview output only" },

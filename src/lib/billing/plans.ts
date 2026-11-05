@@ -20,7 +20,10 @@ export type Feature =
   | "conversion"
   | "competitors"
   | "analytics_ai"
-  | "exports";
+  | "exports"
+  | "automations"
+  | "integrations"
+  | "experiments";
 
 export type Plan = {
   id: PlanId;
@@ -33,14 +36,18 @@ export type Plan = {
   auditsPerMonth: number;
   maxWorkspaces: number;
   maxCompetitors: number;
+  maxMembers: number;
+  trialDays: number;
+  /** Internal safety limit on what a workspace can cost in AI per month, in USD. Credits normally run out first. */
+  costCapUsd: number;
   features: Feature[];
   highlights: string[];
 };
 
 const STARTER_FEATURES: Feature[] = [
-  "launch_path", "content_plan", "audits", "strategist", "plan_7", "plan_30", "marketing", "pricing", "retention", "conversion", "analytics_ai", "exports",
+  "launch_path", "content_plan", "audits", "strategist", "plan_7", "plan_30", "marketing", "pricing", "retention", "conversion", "analytics_ai", "exports", "experiments", "integrations",
 ];
-const PRO_FEATURES: Feature[] = [...STARTER_FEATURES, "plan_90", "competitors"];
+const PRO_FEATURES: Feature[] = [...STARTER_FEATURES, "plan_90", "competitors", "automations"];
 
 export const PLANS: Record<PlanId, Plan> = {
   free: {
@@ -53,6 +60,9 @@ export const PLANS: Record<PlanId, Plan> = {
     auditsPerMonth: 2,
     maxWorkspaces: 1,
     maxCompetitors: 0,
+    maxMembers: 1,
+    trialDays: 0,
+    costCapUsd: 5,
     features: ["launch_path", "content_plan", "audits", "strategist", "plan_7"],
     highlights: ["25 AI credits a month", "Launch Path for new businesses", "Content Planner", "2 website audits a month", "7-day growth plans", "Projects and tasks"],
   },
@@ -66,8 +76,11 @@ export const PLANS: Record<PlanId, Plan> = {
     auditsPerMonth: 10,
     maxWorkspaces: 1,
     maxCompetitors: 0,
+    maxMembers: 3,
+    trialDays: 14,
+    costCapUsd: 40,
     features: STARTER_FEATURES,
-    highlights: ["200 AI credits a month", "Marketing Studio", "Business Intelligence", "Pricing, retention and conversion tools", "30-day growth plans"],
+    highlights: ["200 AI credits a month", "Marketing Studio", "Experiments and integrations", "Pricing, retention and conversion tools", "30-day growth plans", "Up to 3 people"],
   },
   pro: {
     id: "pro",
@@ -79,8 +92,11 @@ export const PLANS: Record<PlanId, Plan> = {
     auditsPerMonth: 40,
     maxWorkspaces: 2,
     maxCompetitors: 10,
+    maxMembers: 10,
+    trialDays: 14,
+    costCapUsd: 120,
     features: PRO_FEATURES,
-    highlights: ["750 AI credits a month", "Full strategy tools", "90-day growth plans", "Competitor Intelligence", "More reports and audits"],
+    highlights: ["750 AI credits a month", "Full strategy tools", "90-day growth plans", "Competitor monitoring", "Automations", "Up to 10 people"],
   },
   agency: {
     id: "agency",
@@ -92,6 +108,9 @@ export const PLANS: Record<PlanId, Plan> = {
     auditsPerMonth: 150,
     maxWorkspaces: 25,
     maxCompetitors: 25,
+    maxMembers: 50,
+    trialDays: 14,
+    costCapUsd: 400,
     features: PRO_FEATURES,
     highlights: ["2,500 AI credits a month", "Up to 25 business workspaces", "One workspace per client", "Everything in Pro", "Exportable client reports"],
   },
@@ -139,4 +158,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   competitors: "Competitor Intelligence",
   analytics_ai: "AI performance summaries",
   exports: "Report exports",
+  automations: "Automations",
+  integrations: "Integrations",
+  experiments: "Experiment tracking",
 };

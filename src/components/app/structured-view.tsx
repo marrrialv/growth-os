@@ -1,12 +1,14 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Check, ChevronDown, CircleCheck, CircleDashed, CircleX, ListPlus, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, CircleCheck, CircleDashed, CircleX, ListPlus, MoreHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { convertRecommendationTo, createExperiment } from "@/lib/actions/platform";
 import { leafBurst } from "@/lib/confetti";
 import { convertRecommendation, dismissRecommendation } from "@/lib/actions/work";
 import type { RecommendationT } from "@/lib/ai/schemas";
@@ -146,6 +148,7 @@ function Block({ block, value, recStatuses }: { block: ViewBlock; value: unknown
                   </div>
                 ))}
               </dl>
+              {block.trackAsExperiment && <TrackExperiment test={row} />}
             </article>
           ))}
         </div>
@@ -159,6 +162,31 @@ function Block({ block, value, recStatuses }: { block: ViewBlock; value: unknown
         </div>
       );
   }
+}
+
+/** Saves an A/B idea to the experiment library. It starts as an idea: results only exist once measured. */
+function TrackExperiment({ test }: { test: Dict }) {
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+  if (saved) return <Link href="/app/experiments" className="text-primary mt-3 inline-flex items-center gap-1.5 text-xs font-medium"><Check className="size-3.5" /> In Experiments</Link>;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="mt-3"
+      disabled={pending}
+      onClick={() =>
+        start(async () => {
+          const hypothesis = String(test.hypothesis ?? "");
+          const result = await createExperiment({ title: hypothesis.slice(0, 120) || "A/B test", hypothesis, proposed_change: `Control: ${test.control}\nVariant: ${test.variant}`, measurement: String(test.metric ?? ""), source_module: "conversion" });
+          if (result.ok) setSaved(true);
+          else toast.error(result.error);
+        })
+      }
+    >
+      <ListPlus /> Track as experiment
+    </Button>
+  );
 }
 
 export function RecommendationCard({
@@ -175,6 +203,18 @@ export function RecommendationCard({
   const [pending, start] = useTransition();
   const router = useRouter();
   const related = MODULES[rec.related_module as ModuleId];
+  const [movedTo, setMovedTo] = useState<{ label: string; href: string } | null>(status?.status === "converted" && !status.task_id ? { label: "Moved into your work", href: "/app/tasks" } : null);
+
+  const convert = (target: "project" | "experiment" | "campaign" | "goal", label: string) =>
+    start(async () => {
+      if (!rec.id) return;
+      const result = await convertRecommendationTo(rec.id, target);
+      if (result.ok) {
+        setState("converted");
+        setMovedTo({ label, href: result.data.href });
+        toast.success(label, { action: { label: "View", onClick: () => router.push(result.data.href) } });
+      } else toast.error(result.error);
+    });
 
   const addTask = (event: React.MouseEvent) => {
     const { clientX, clientY } = event;
@@ -236,11 +276,20 @@ export function RecommendationCard({
                   >
                     <X /> Dismiss
                   </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger disabled={pending} className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs transition-colors outline-none"><MoreHorizontal className="size-3.5" /> Turn into</DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-48">
+                      <DropdownMenuItem onClick={() => convert("project", "Created a project with its steps as tasks")}>A project with tasks</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => convert("experiment", "Added to Experiments")}>An experiment</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => convert("campaign", "Created a campaign")}>A campaign</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => convert("goal", "Added as a goal")}>A goal</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </>
               )}
               {state === "converted" && (
-                <Link href="/app/tasks" className="text-primary inline-flex items-center gap-1.5 text-xs font-medium">
-                  <Check className="size-3.5" /> In your tasks
+                <Link href={movedTo?.href ?? "/app/tasks"} className="text-primary inline-flex items-center gap-1.5 text-xs font-medium">
+                  <Check className="size-3.5" /> {movedTo?.label ?? "In your tasks"}
                 </Link>
               )}
               {state === "dismissed" && <span className="text-muted-foreground text-xs">Dismissed</span>}

@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { Check, CheckCircle2, CircleDashed, Download, FileUp, Trash2, UserMinus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -11,15 +12,15 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { devSetPlan, openBillingPortal, startCheckout } from "@/lib/actions/billing";
-import { registerIntegrationInterest } from "@/lib/actions/library";
 import { changePassword, deleteAccount, updatePreferences, updateProfile } from "@/lib/actions/settings";
-import { addMember, deleteWorkspace, removeMember, renameWorkspace, updateBusiness } from "@/lib/actions/workspace";
+import { changeMemberRole, createInvite, revokeInvite } from "@/lib/actions/team";
+import { deleteWorkspace, removeMember, renameWorkspace, updateBusiness } from "@/lib/actions/workspace";
 import { useWorkflow } from "@/lib/ai/client";
 import { PLANS, PLAN_ORDER, type PlanId } from "@/lib/billing/plans";
 import { BUSINESS_MODELS, CHALLENGES, MODEL_QUESTIONS, STAGES, type BusinessModel, type BusinessProfile } from "@/lib/domain";
 import { ACCEPTED_EXTENSIONS } from "@/lib/uploads";
 import { cn, formatDate } from "@/lib/utils";
-import { TimeAgo, ConfirmDialog, Field, toastAction } from "./primitives";
+import { TimeAgo, ConfirmDialog, CopyButton, Field, toastAction } from "./primitives";
 
 export type Member = { user_id: string; role: string; email: string; full_name: string };
 export type FileRow = { id: string; name: string; size_bytes: number; created_at: string };
@@ -45,7 +46,7 @@ export function ProfileTab({ name, email }: { name: string; email: string }) {
       <form className="max-w-md space-y-3" onSubmit={(e) => { e.preventDefault(); start(async () => { const { ok } = await toastAction(updateProfile({ full_name: value }), "Profile saved"); if (ok) router.refresh(); }); }}>
         <Field label="Name" htmlFor="profile-name"><Input id="profile-name" value={value} onChange={(e) => setValue(e.target.value)} required /></Field>
         <Field label="Email" htmlFor="profile-email" hint="Your email is your login."><Input id="profile-email" value={email} disabled /></Field>
-        <Button type="submit" disabled={pending}>{pending ? "Savingâ€¦" : "Save"}</Button>
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
       </form>
     </Section>
   );
@@ -113,9 +114,9 @@ export function BusinessTab({ business, files }: { business: BusinessProfile; fi
           </div>
           <Field label="Revenue or performance notes" htmlFor="b-perf"><Input id="b-perf" value={form.performance_notes} onChange={(e) => set("performance_notes", e.target.value)} /></Field>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={pending}>{pending ? "Savingâ€¦" : "Save changes"}</Button>
+            <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button>
             <Button type="button" variant="outline" disabled={summary.status === "running"} onClick={async () => { const r = await summary.run({}); if (r) { toast.success("Summary updated"); router.refresh(); } }}>
-              {summary.status === "running" ? "Updatingâ€¦" : "Refresh AI summary"}
+              {summary.status === "running" ? "Updating…" : "Refresh AI summary"}
             </Button>
           </div>
           {summary.status === "error" && <p className="text-destructive text-[0.8125rem]">{summary.error}</p>}
@@ -156,13 +157,13 @@ function FilesSection({ files }: { files: FileRow[] }) {
   return (
     <Section title="Documents" description="Text files (TXT, MD, CSV) add to your business context, such as customer feedback or an existing strategy. PDFs and images are stored for reference. Up to 10 MB each.">
       <input ref={input} type="file" accept={ACCEPTED_EXTENSIONS} className="hidden" aria-label="Choose a file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
-      <Button variant="outline" onClick={() => input.current?.click()} disabled={uploading}><FileUp /> {uploading ? "Uploadingâ€¦" : "Upload a file"}</Button>
+      <Button variant="outline" onClick={() => input.current?.click()} disabled={uploading}><FileUp /> {uploading ? "Uploading…" : "Upload a file"}</Button>
       {files.length > 0 && (
         <ul className="mt-3 divide-y rounded-lg border">
           {files.map((f) => (
             <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-[0.8125rem]">
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
-              <span className="text-muted-foreground shrink-0 text-xs">{(f.size_bytes / 1024).toFixed(0)} KB Â· <TimeAgo date={f.created_at} /></span>
+              <span className="text-muted-foreground shrink-0 text-xs">{(f.size_bytes / 1024).toFixed(0)} KB · <TimeAgo date={f.created_at} /></span>
               <a href={`/api/files/${f.id}`} className="text-muted-foreground hover:text-foreground" aria-label={`Download ${f.name}`}><Download className="size-3.5" /></a>
               <button onClick={() => setRemove(f)} className="text-muted-foreground hover:text-destructive" aria-label={`Delete ${f.name}`}><Trash2 className="size-3.5" /></button>
             </li>
@@ -184,14 +185,25 @@ function FilesSection({ files }: { files: FileRow[] }) {
   );
 }
 
-export function WorkspaceTab({ name, role, members, currentUserId }: { name: string; role: string; members: Member[]; currentUserId: string }) {
+export type InviteRow = { id: string; email: string; role: string; expires_at: string };
+
+const ROLE_OPTIONS = [
+  { value: "admin", label: "Admin" },
+  { value: "manager", label: "Manager" },
+  { value: "member", label: "Member" },
+  { value: "viewer", label: "Viewer" },
+];
+const ROLE_HELP = "Admins manage people, billing and integrations. Managers also approve content and run automations. Members create and edit. Viewers can only look.";
+
+export function WorkspaceTab({ name, role, members, invites, seatLimit, currentUserId, emailOn }: { name: string; role: string; members: Member[]; invites: InviteRow[]; seatLimit: number; currentUserId: string; emailOn: boolean }) {
   const router = useRouter();
   const [value, setValue] = useState(name);
   const [email, setEmail] = useState("");
   const [memberRole, setMemberRole] = useState("member");
   const [confirm, setConfirm] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const manages = role !== "member";
+  const manages = role === "owner" || role === "admin";
   return (
     <div className="space-y-5">
       <Section title="Workspace name">
@@ -200,26 +212,42 @@ export function WorkspaceTab({ name, role, members, currentUserId }: { name: str
           <Button type="submit" disabled={pending || !manages}>Save</Button>
         </form>
       </Section>
-      <Section title="Members" description="Everyone here can see and edit this workspace's data.">
+      <Section title={`People (${members.length + invites.length} of ${seatLimit})`} description={ROLE_HELP}>
         <ul className="divide-y rounded-lg border">
           {members.map((m) => (
             <li key={m.user_id} className="flex items-center gap-3 px-3 py-2 text-[0.8125rem]">
               <span className="min-w-0 flex-1 truncate">{m.full_name || m.email}{m.full_name && <span className="text-muted-foreground ml-1.5 text-xs">{m.email}</span>}</span>
-              <span className="text-muted-foreground text-xs capitalize">{m.role}</span>
-              {m.role !== "owner" && (manages || m.user_id === currentUserId) && (
-                <button aria-label={`Remove ${m.email}`} className="text-muted-foreground hover:text-destructive" onClick={() => start(async () => { const { ok } = await toastAction(removeMember(m.user_id), "Member removed"); if (ok) router.refresh(); })}><UserMinus className="size-3.5" /></button>
+              {manages && m.role !== "owner" && m.user_id !== currentUserId ? (
+                <div className="w-28"><AppSelect aria-label={`Role for ${m.email}`} value={m.role} options={ROLE_OPTIONS} onChange={(next) => start(async () => { const { ok } = await toastAction(changeMemberRole(m.user_id, next), "Role changed"); if (ok) router.refresh(); })} /></div>
+              ) : (
+                <span className="text-muted-foreground text-xs capitalize">{m.role}</span>
               )}
+              {m.role !== "owner" && (manages || m.user_id === currentUserId) && (
+                <button aria-label={m.user_id === currentUserId ? "Leave workspace" : `Remove ${m.email}`} className="text-muted-foreground hover:text-destructive" onClick={() => start(async () => { const { ok } = await toastAction(removeMember(m.user_id), m.user_id === currentUserId ? "You left the workspace" : "Member removed"); if (ok) { if (m.user_id === currentUserId) router.push("/app"); router.refresh(); } })}><UserMinus className="size-3.5" /></button>
+              )}
+            </li>
+          ))}
+          {invites.map((invite) => (
+            <li key={invite.id} className="flex items-center gap-3 px-3 py-2 text-[0.8125rem]">
+              <span className="min-w-0 flex-1 truncate">{invite.email}<span className="bg-amber-soft text-amber-ink ml-2 rounded px-1 text-[0.625rem]">Invited</span></span>
+              <span className="text-muted-foreground text-xs capitalize">{invite.role}</span>
+              {manages && <button aria-label={`Cancel invitation for ${invite.email}`} className="text-muted-foreground hover:text-destructive" onClick={() => start(async () => { const { ok } = await toastAction(revokeInvite(invite.id), "Invitation cancelled"); if (ok) router.refresh(); })}><UserMinus className="size-3.5" /></button>}
             </li>
           ))}
         </ul>
         {manages && (
-          <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const { ok } = await toastAction(addMember(email, memberRole as "admin" | "member"), "Member added"); if (ok) { setEmail(""); router.refresh(); } }); }}>
+          <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const { ok, data } = await toastAction(createInvite(email, memberRole), "Invitation created"); if (ok && data) { setEmail(""); setLink(data.link); router.refresh(); } }); }}>
             <Input aria-label="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="teammate@company.com" className="min-w-52 flex-1" required />
-            <div className="w-28"><AppSelect aria-label="Role" value={memberRole} onChange={setMemberRole} options={[{ value: "member", label: "Member" }, { value: "admin", label: "Admin" }]} /></div>
-            <Button type="submit" variant="outline" disabled={pending}>Add member</Button>
+            <div className="w-28"><AppSelect aria-label="Role" value={memberRole} onChange={setMemberRole} options={ROLE_OPTIONS} /></div>
+            <Button type="submit" variant="outline" disabled={pending}>Invite</Button>
           </form>
         )}
-        <p className="text-muted-foreground mt-2 text-xs">People need a Growth OS account before they can be added. Email invitations aren&apos;t built yet.</p>
+        {link && (
+          <div className="bg-muted/60 mt-3 rounded-lg px-3 py-2 text-xs leading-relaxed">
+            <p>Share this link. It works once, for that email, for 7 days. {emailOn ? "We also emailed it." : "Email isn't configured on this server, so send it yourself."}</p>
+            <p className="mt-1 flex items-center gap-2"><code className="min-w-0 flex-1 truncate">{link}</code><CopyButton text={link} /></p>
+          </div>
+        )}
       </Section>
       {role === "owner" && (
         <Section title="Delete workspace" description="Permanently removes this workspace and everything in it, including audits, plans, tasks and metrics.">
@@ -251,7 +279,13 @@ export function SubscriptionTab({
   canManage,
   isProduction,
   stripePrices,
+  invoices,
+  trialEndsAt,
+  paymentFailed,
 }: {
+  invoices: { id: string; date: string; amount: string; status: string; url: string | null }[];
+  trialEndsAt: string | null;
+  paymentFailed: boolean;
   plan: PlanId;
   status: string;
   periodEnd: string | null;
@@ -298,7 +332,9 @@ export function SubscriptionTab({
         <p className="text-muted-foreground text-[0.8125rem]">
           Status: {status}
           {periodEnd ? `. ${cancelAtPeriodEnd ? "Ends" : "Renews"} ${formatDate(periodEnd)}.` : "."}
+          {status === "trialing" && trialEndsAt ? ` Your free trial ends ${formatDate(trialEndsAt)}.` : ""}
         </p>
+        {paymentFailed && <p className="bg-clay-soft text-clay-ink mt-3 rounded-lg px-3 py-2 text-[0.8125rem]" role="alert">Your last payment failed. Stripe will retry it, but please update your card under Manage billing to keep your plan.</p>}
         {stripeConfigured && hasCustomer && canManage && (
           <Button variant="outline" size="sm" className="mt-3" disabled={pending} onClick={() => choose("free")}>Manage billing</Button>
         )}
@@ -324,7 +360,21 @@ export function SubscriptionTab({
           );
         })}
       </div>
-      <p className="text-muted-foreground text-xs">Prices shown are initial placeholders, configured in one file.</p>
+      {invoices.length > 0 && (
+        <Section title="Invoices">
+          <ul className="divide-y">
+            {invoices.map((inv) => (
+              <li key={inv.id} className="flex items-center gap-3 py-2 text-[0.8125rem]">
+                <span className="flex-1">{formatDate(inv.date)}</span>
+                <span className="text-muted-foreground text-xs capitalize">{inv.status}</span>
+                <span className="tabular-nums">{inv.amount}</span>
+                {inv.url && <a href={inv.url} target="_blank" rel="noreferrer noopener" className="text-muted-foreground hover:text-foreground" aria-label={`Open invoice from ${formatDate(inv.date)}`}><Download className="size-3.5" /></a>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      <p className="text-muted-foreground text-xs">Prices shown are initial placeholders, configured in one file. Cancel anytime under Manage billing: you keep your plan until the end of the period, then move to Free. Your data stays.</p>
     </div>
   );
 }
@@ -351,7 +401,11 @@ export function UsageTab({
   byWorkflow,
   generations,
   aiConfigured,
+  costUsd,
+  showCost,
 }: {
+  costUsd: number;
+  showCost: boolean;
   credits: number;
   allowance: number;
   audits: number;
@@ -385,7 +439,7 @@ export function UsageTab({
             <div className="bg-secondary mt-2 h-1.5 overflow-hidden rounded-full"><motion.div className="bg-primary h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${Math.min(100, (audits / auditAllowance) * 100)}%` }} /></div>
           </div>
         </div>
-        <p className="text-muted-foreground mt-3 text-xs">Allowances reset on the first of each month. Failed runs use no credits.</p>
+        <p className="text-muted-foreground mt-3 text-xs">Allowances reset on the first of each month. Failed runs use no credits.{showCost ? ` AI cost so far this month: about $${costUsd.toFixed(2)}.` : ""}</p>
       </Section>
       <Section title="By workflow">
         {byWorkflow.length === 0 ? (
@@ -452,37 +506,11 @@ export function NotificationsTab({ prefs, emailConfigured }: { prefs: Prefs; ema
   );
 }
 
-const PLANNED_INTEGRATIONS = [
-  ["google_analytics", "Google Analytics", "Import traffic and conversion metrics"],
-  ["stripe_revenue", "Stripe revenue", "Import MRR, churn and revenue"],
-  ["shopify", "Shopify", "Import orders, AOV and products"],
-  ["search_console", "Google Search Console", "Import search performance"],
-  ["klaviyo", "Klaviyo or Mailchimp", "Import email performance"],
-  ["meta_ads", "Meta and Google Ads", "Import campaign performance"],
-];
-
-export function IntegrationsTab({ interested, services }: { interested: string[]; services: { name: string; on: boolean; note: string }[] }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
+export function IntegrationsTab({ services }: { services: { name: string; on: boolean; note: string }[] }) {
   return (
     <div className="space-y-5">
-      <Section title="Data integrations" description="None of these are built yet, so metrics are entered manually for now. Tell us which you'd use first.">
-        <ul className="divide-y">
-          {PLANNED_INTEGRATIONS.map(([id, name, desc]) => {
-            const on = interested.includes(id);
-            return (
-              <li key={id} className="flex items-center justify-between gap-4 py-2.5">
-                <span>
-                  <span className="block text-[0.8125rem] font-medium">{name}</span>
-                  <span className="text-muted-foreground block text-xs">{desc}</span>
-                </span>
-                <Button size="sm" variant="outline" disabled={on || pending} onClick={() => start(async () => { const { ok } = await toastAction(registerIntegrationInterest(id), "Noted"); if (ok) router.refresh(); })}>
-                  {on ? <><Check /> Requested</> : "I'd use this"}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+      <Section title="Data integrations" description="Connect Stripe, Google Analytics, Search Console and Shopify from the Integrations page.">
+        <Link href="/app/integrations" className="text-[0.8125rem] font-medium underline underline-offset-2">Open Integrations</Link>
       </Section>
       <Section title="Platform services" description="What this deployment has configured. Set through environment variables.">
         <ul className="grid gap-2 sm:grid-cols-2">

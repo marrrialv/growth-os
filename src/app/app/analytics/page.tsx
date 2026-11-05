@@ -3,7 +3,7 @@ import { AnalyticsClient } from "@/components/app/analytics-client";
 import { PageHeader } from "@/components/app/primitives";
 import { buildSeries, goalProgress } from "@/lib/analytics";
 import { minimumPlanFor, planHasFeature } from "@/lib/billing/plans";
-import { ALL_METRICS, MODEL_METRICS, type GeneratedAsset, type Goal, type Metric, type MetricSnapshot } from "@/lib/domain";
+import { MODEL_METRICS, type GeneratedAsset, type Goal, type Metric, type MetricSnapshot } from "@/lib/domain";
 import { loadRecStatuses } from "@/lib/studio-data";
 import { requireWorkspace } from "@/lib/workspace";
 
@@ -20,11 +20,11 @@ export default async function AnalyticsPage() {
     loadRecStatuses(db, ws, "analytics"),
   ]);
   const series = buildSeries(metrics, snapshots);
-  const primary = MODEL_METRICS[business!.business_model];
-  const suggested = [...primary, ...ALL_METRICS.filter((m) => !primary.includes(m))];
+  // Only metrics that matter for this kind of business are suggested. Anything else can be added as a custom metric.
+  const suggested = MODEL_METRICS[business!.business_model];
   return (
     <>
-      <PageHeader title="Analytics" description="Your KPIs, entered by you. Trends, period comparisons and goal progress are calculated directly from those numbers." />
+      <PageHeader title="Analytics" description="Your numbers, from manual entry, CSV imports and connected services. Every value shows where it came from and how fresh it is." />
       <AnalyticsClient
         series={series}
         suggested={suggested}

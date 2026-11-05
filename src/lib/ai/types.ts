@@ -38,6 +38,8 @@ export type Workflow<I = any, O = any, E = any> = {
   /** Used when no API key is configured. Must be honest: real facts or clearly generic templates only. */
   fallback: (input: I, extra: E, env: RunEnv) => O;
   persist: (output: O, input: I, extra: E, env: PersistEnv) => Promise<Persisted>;
+  /** Facts about the result that automation rules can match on. */
+  eventPayload?: (output: O) => Record<string, unknown>;
 };
 
 export function defineWorkflow<I, O, E = undefined>(workflow: Workflow<I, O, E>): Workflow<I, O, E> {

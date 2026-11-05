@@ -13,6 +13,7 @@ export function AppSelect({
   id,
   className,
   placeholder,
+  disabled,
   "aria-label": ariaLabel,
 }: {
   value: string;
@@ -21,12 +22,14 @@ export function AppSelect({
   id?: string;
   className?: string;
   placeholder?: string;
+  disabled?: boolean;
   "aria-label"?: string;
 }) {
   return (
     <Select
       items={options as SelectOption[]}
       value={value}
+      disabled={disabled}
       onValueChange={(next) => {
         if (next != null) onChange(String(next));
       }}

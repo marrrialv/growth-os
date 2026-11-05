@@ -6,7 +6,8 @@ import { Sparkline } from "@/components/app/sparkline";
 import { Sprout } from "@/components/sprout";
 import { buttonVariants } from "@/components/ui/button";
 import { buildSeries, goalProgress } from "@/lib/analytics";
-import type { Audit, GeneratedAsset, Goal, GrowthPlan, Metric, MetricSnapshot, RecommendationRow, Task } from "@/lib/domain";
+import { CommandCenter, type AttentionItem } from "@/components/app/command-center";
+import type { Audit, Experiment, GeneratedAsset, Goal, GrowthPlan, Metric, MetricSnapshot, RecommendationRow, Task } from "@/lib/domain";
 import { MODULES, type ModuleId } from "@/lib/domain";
 import { cn, formatDate, formatMetric, hostnameOf, isoDate, timeAgo } from "@/lib/utils";
 import { requireWorkspace } from "@/lib/workspace";
@@ -23,17 +24,21 @@ const STAGE_NEXT: Record<string, { title: string; why: string }> = {
 export default async function OverviewPage() {
   const { db, workspace, business, user } = await requireWorkspace();
   const ws = workspace.id;
-  const [launchAssets, audits, assets, plans, tasks, recs, metrics, snapshots, goals, threads] = await Promise.all([
+  const [launchAssets, audits, assets, plans, tasks, recs, metrics, snapshots, goals, threads, experiments, awaiting, brokenIntegrations, inReview] = await Promise.all([
     db.select<GeneratedAsset>("generated_assets", { where: { workspace_id: ws, module: "launch" }, order: [{ column: "created_at", ascending: false }], limit: 1 }),
     db.select<Audit>("audits", { where: { workspace_id: ws }, order: [{ column: "created_at", ascending: false }], limit: 1, columns: ["id", "url", "title", "created_at", "is_fallback"] }),
     db.select<GeneratedAsset>("generated_assets", { where: { workspace_id: ws }, order: [{ column: "created_at", ascending: false }], limit: 5, columns: ["id", "title", "module", "created_at"] }),
     db.select<GrowthPlan>("growth_plans", { where: { workspace_id: ws, status: "active" }, order: [{ column: "created_at", ascending: false }], limit: 1 }),
     db.select<Task>("tasks", { where: { workspace_id: ws }, order: [{ column: "due_date" }], limit: 200 }),
-    db.select<RecommendationRow>("recommendations", { where: { workspace_id: ws, status: "open" }, order: [{ column: "created_at", ascending: false }], limit: 4 }),
+    db.select<RecommendationRow>("recommendations", { where: { workspace_id: ws, status: "open" }, order: [{ column: "created_at", ascending: false }], limit: 12 }),
     db.select<Metric>("metrics", { where: { workspace_id: ws } }),
     db.select<MetricSnapshot>("metric_snapshots", { where: { workspace_id: ws } }),
     db.select<Goal>("business_goals", { where: { workspace_id: ws, status: "active" }, limit: 4 }),
     db.select("strategist_threads", { where: { workspace_id: ws }, limit: 1, columns: ["id"] }),
+    db.select<Experiment>("experiments", { where: { workspace_id: ws }, order: [{ column: "created_at", ascending: false }], limit: 50 }),
+    db.select("automation_runs", { where: { workspace_id: ws, status: "awaiting_approval" }, columns: ["id"] }),
+    db.select<{ provider: string }>("integrations", { where: { workspace_id: ws, status: "error" }, columns: ["provider"] }),
+    db.select("generated_assets", { where: { workspace_id: ws, approval: "in_review" }, columns: ["id"] }),
   ]);
 
   const created = assets.filter((a) => a.module !== "launch");
@@ -75,6 +80,30 @@ export default async function OverviewPage() {
         : null;
   const nextHref = pathOpen ? "/app/launch" : saved && nextAction === saved ? savedStage!.href : firstOpen?.href ?? "/app";
   const firstName = user.fullName.split(" ")[0];
+
+  // Command center: everything here comes straight from saved rows, nothing is inferred.
+  const overdue = open.filter((t) => t.due_date && t.due_date < today);
+  const realSeries = series.filter((s) => !s.metric.is_demo);
+  const declining = realSeries.filter((s) => s.improving === false);
+  const improving = realSeries.filter((s) => s.improving === true);
+  const attention: AttentionItem[] = [
+    ...(overdue.length ? [{ text: `${overdue.length} overdue task${overdue.length > 1 ? "s" : ""}`, detail: overdue[0].title, href: "/app/tasks" }] : []),
+    ...(awaiting.length ? [{ text: `${awaiting.length} automation${awaiting.length > 1 ? "s" : ""} waiting for your approval`, href: "/app/automations" }] : []),
+    ...(inReview.length ? [{ text: `${inReview.length} asset${inReview.length > 1 ? "s" : ""} waiting for review`, href: "/app/campaigns" }] : []),
+    ...brokenIntegrations.map((i) => ({ text: `${i.provider.replace("_", " ")} needs reconnecting`, href: "/app/integrations" })),
+    ...experiments.filter((x) => x.status === "running" && x.end_date && x.end_date < today).map((x) => ({ text: `Record the result of "${x.title}"`, detail: "The test has ended", href: "/app/experiments" })),
+  ];
+  const working = [
+    ...improving.map((s) => ({ text: `${s.metric.label} is up on the previous period`.replace(" is up", s.metric.higher_is_better ? " is up" : " is down"), detail: s.change === null ? undefined : `${s.change > 0 ? "+" : ""}${s.change.toFixed(1)}%`, href: "/app/analytics" })),
+    ...experiments.filter((x) => x.outcome === "improved").slice(0, 3).map((x) => ({ text: x.title, detail: `Measured: ${x.baseline_value} to ${x.result_value}`, href: "/app/experiments" })),
+  ];
+  const notWorking = [
+    ...declining.map((s) => ({ text: `${s.metric.label} moved the wrong way`, detail: s.change === null ? undefined : `${s.change > 0 ? "+" : ""}${s.change.toFixed(1)}%`, href: "/app/analytics" })),
+    ...experiments.filter((x) => x.outcome === "worse").slice(0, 3).map((x) => ({ text: x.title, detail: `Measured: ${x.baseline_value} to ${x.result_value}`, href: "/app/experiments" })),
+  ];
+  const RANK = { urgent: 0, high: 1, medium: 2, low: 3 } as const;
+  const doNext = [...open].filter((t) => t.status !== "blocked").sort((a, b) => RANK[a.priority] - RANK[b.priority] || (a.due_date ?? "9").localeCompare(b.due_date ?? "9")).slice(0, 4).map((t) => ({ text: t.title, detail: t.due_date ? (t.due_date < today ? "Overdue" : `Due ${formatDate(t.due_date, { month: "short", day: "numeric" })}`) : undefined, href: "/app/tasks" }));
+  const opportunities = [...recs].sort((a, b) => RANK[a.priority] - RANK[b.priority]).slice(0, 4).map((r) => ({ text: r.title, detail: r.expected_benefit || r.why, href: "/app/library?type=recommendations" }));
   const isDemo = series.some((s) => s.metric.is_demo);
 
   return (
@@ -90,6 +119,10 @@ export default async function OverviewPage() {
       </div>
 
       {!pathOpen && <GrowthLoop stages={stages} />}
+
+      {!pathOpen && (
+        <CommandCenter attention={attention} working={working} notWorking={notWorking} doNext={doNext} opportunities={opportunities} hasMetrics={realSeries.length > 0} />
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-5">
@@ -150,7 +183,7 @@ export default async function OverviewPage() {
               <Empty icon={ListChecks} text="Recommendations from audits and the Strategist collect here until you act on them." href="/app/intelligence" action="Run an audit" />
             ) : (
               <ul className="divide-y">
-                {recs.map((rec) => (
+                {recs.slice(0, 4).map((rec) => (
                   <li key={rec.id} className="flex items-start gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-[0.8125rem] font-medium">{rec.title}</p>

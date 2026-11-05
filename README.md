@@ -68,13 +68,16 @@ npm run test:e2e
 
 Runs a full product walkthrough in the machine's Chrome. Start `npm run dev` first. Writes screenshots to `.data/shots`.
 
-## Known limitations
+## Integrations setup
 
-- **Not yet run against live services.** Supabase, the live Anthropic API, Stripe, Resend, PostHog and Sentry had no credentials available during development. Migrations and RLS were tested in embedded Postgres, the Claude call against a fake server, and webhooks with locally signed events. Expect to run these checks with real accounts.
-- AI output quality hasn't been evaluated, because prompts have never run against the live model.
-- Data integrations aren't built. Metrics are entered manually, and the integrations page only records interest.
-- Members can only be added if they already have an account. There are no email invitations or password-reset screens yet.
-- Exports are Markdown and browser print. There's no direct PDF generation.
-- Reading a website covers the homepage and a linked pricing page only. JavaScript-only sites give thin results unless Playwright rendering is enabled.
-- Dark mode is prepared in the tokens but not designed.
-- PDFs and images are stored but not used as AI context. Only text files are.
+Without credentials, the Integrations page says each service isn't set up yet. Metrics still work through manual entry and CSV import.
+
+1. **Stripe:** set `INTEGRATION_ENCRYPTION_KEY`. Each customer pastes a restricted, read-only key on the Integrations page.
+2. **Google Analytics and Search Console:** create an OAuth client in Google Cloud, enable both APIs, add the redirect URLs from `.env.example`, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Google requires app verification for production use.
+3. **Shopify:** create an app in the Partner dashboard with the `read_orders` scope, add the redirect URL, and set `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`.
+
+Set `CRON_SECRET` so scheduled sync and automations can run. See `docs/OPERATIONS.md`.
+
+## Status
+
+`docs/PRODUCT-STATUS.md` lists what's built, what still needs a live test, and what isn't built. **Growth OS isn't production-ready yet**: the list of what's needed before launch is at the end of that file.

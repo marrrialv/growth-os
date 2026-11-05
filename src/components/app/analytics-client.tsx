@@ -1,22 +1,68 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDownRight, ArrowUpRight, BarChart3, Minus, Plus, Sparkles, Table2, Target, Trash2, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, BellRing, FileUp, Info, Minus, Plus, Sparkles, Table2, Target, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { AppSelect } from "@/components/ui/app-select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { addMetric, clearDemoMetrics, createGoal, deleteGoal, deleteSnapshot, loadDemoMetrics, recordMetric, removeMetric, setGoalStatus } from "@/lib/actions/library";
+import { addCustomMetric, importMetricCsv, setMetricAlerts } from "@/lib/actions/platform";
 import { useWorkflow } from "@/lib/ai/client";
 import { VIEWS } from "@/lib/ai/views";
 import type { GoalProgress, MetricSeries } from "@/lib/analytics";
 import type { GeneratedAsset, MetricDef } from "@/lib/domain";
-import { cn, formatDate, formatMetric, isoDate } from "@/lib/utils";
+import { cn, daysSince, formatDate, formatMetric, isoDate } from "@/lib/utils";
 import { ConfirmDialog, EmptyState, ErrorNote, Field, LockedModule, PreviewBanner, WorkflowProgress, toastAction } from "./primitives";
 import { StructuredView } from "./structured-view";
+
+const SOURCE_LABEL: Record<string, string> = { manual: "Entered by hand", csv: "CSV import", demo: "Demo data", stripe: "Stripe", google_analytics: "Google Analytics", search_console: "Search Console", shopify: "Shopify" };
+
+/** Where a number came from and how old it is, shown wherever it appears. */
+function SourceNote({ series }: { series: MetricSeries }) {
+  if (!series.latestDate) return null;
+  const days = daysSince(series.latestDate);
+  const stale = days > 45;
+  return (
+    <span className={cn("block truncate text-[0.6875rem]", stale ? "text-amber-ink" : "text-muted-foreground")} suppressHydrationWarning>
+      {series.metric.is_demo ? "Demo data" : SOURCE_LABEL[series.metric.source] ?? series.metric.source}{stale ? `, ${days} days old` : ""}
+    </span>
+  );
+}
+
+function CsvImport({ onDone }: { onDone: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [pending, start] = useTransition();
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        aria-label="Choose a CSV file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          start(async () => {
+            const { ok, data } = await toastAction(importMetricCsv(await file.text()));
+            if (ok && data) {
+              if (data.skipped.length) toast.warning(`Imported ${data.imported} values. ${data.skipped.length} rows were skipped: ${data.skipped[0]}`);
+              else toast.success(`Imported ${data.imported} values`);
+              onDone();
+            }
+            if (input.current) input.current.value = "";
+          });
+        }}
+      />
+      <Button size="sm" variant="outline" disabled={pending} onClick={() => input.current?.click()} title="Columns: date, metric, value"><FileUp /> {pending ? "Importing…" : "Import CSV"}</Button>
+    </>
+  );
+}
 
 export function AnalyticsClient({
   series,
@@ -40,6 +86,8 @@ export function AnalyticsClient({
   const [recordFor, setRecordFor] = useState<MetricSeries | null>(null);
   const [goalOpen, setGoalOpen] = useState(false);
   const [metricOpen, setMetricOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [alertFor, setAlertFor] = useState<MetricSeries | null>(null);
   const [showTable, setShowTable] = useState(false);
   const [pending, start] = useTransition();
   const run = useWorkflow("analytics_summary");
@@ -60,14 +108,17 @@ export function AnalyticsClient({
       <>
         <div className="panel p-5">
           <h2 className="text-sm font-medium">Pick the numbers to track</h2>
-          <p className="text-muted-foreground mt-1 text-[0.8125rem]">Suggested for your business model. You enter values yourself, so charts only ever show real numbers.</p>
+          <p className="text-muted-foreground mt-1 text-[0.8125rem]">These matter most for your kind of business. Enter values yourself, import a CSV or connect a service, so charts only ever show real numbers.</p>
           <div className="mt-4 flex flex-wrap gap-1.5">
             {suggested.map((m) => (
               <Button key={m.key} variant="outline" size="sm" disabled={pending} onClick={() => start(async () => { const { ok } = await toastAction(addMetric(m.key)); if (ok) refresh(); })}>
                 <Plus /> {m.label}
               </Button>
             ))}
+            <Button variant="ghost" size="sm" onClick={() => setCustomOpen(true)}><Plus /> Your own metric</Button>
+            <CsvImport onDone={refresh} />
           </div>
+          <CustomMetricDialog open={customOpen} onOpenChange={setCustomOpen} onSaved={refresh} />
         </div>
         <button
           className="text-muted-foreground hover:text-foreground mt-3 text-[0.8125rem] underline underline-offset-2 transition-colors"
@@ -105,11 +156,12 @@ export function AnalyticsClient({
                 {s.latest === null ? <span className="text-muted-foreground">No data</span> : formatMetric(s.latest, s.metric.unit)}
               </span>
               <Change series={s} />
+              <SourceNote series={s} />
             </button>
           );
         })}
-        {available.length > 0 && (
-          <button onClick={() => setMetricOpen(true)} className="bg-background hover:bg-card/70 text-muted-foreground flex min-h-24 items-center justify-center gap-1.5 p-4 text-[0.8125rem] transition-colors">
+        {(
+          <button onClick={() => (available.length ? setMetricOpen(true) : setCustomOpen(true))} className="bg-background hover:bg-card/70 text-muted-foreground flex min-h-24 items-center justify-center gap-1.5 p-4 text-[0.8125rem] transition-colors">
             <Plus className="size-3.5" /> Add metric
           </button>
         )}
@@ -120,9 +172,11 @@ export function AnalyticsClient({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
             <div>
               <h2 className="text-[0.8125rem] font-medium">{active.metric.label}</h2>
-              <p className="text-muted-foreground text-xs">{active.points.length} data point{active.points.length === 1 ? "" : "s"}{active.latestDate ? `, latest ${formatDate(active.latestDate)}` : ""}</p>
+              <p className="text-muted-foreground text-xs">{active.points.length} data point{active.points.length === 1 ? "" : "s"}{active.latestDate ? `, latest ${formatDate(active.latestDate)}` : ""}{active.metric.description ? `. ${active.metric.description}` : ""}</p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <CsvImport onDone={refresh} />
+              <Button size="sm" variant="ghost" onClick={() => setAlertFor(active)} title="Get told when this crosses a limit"><BellRing /> {active.metric.alert_below != null || active.metric.alert_above != null ? "Limits on" : "Limits"}</Button>
               <Button size="sm" variant="ghost" onClick={() => setShowTable((v) => !v)} aria-pressed={showTable}><Table2 /> {showTable ? "Chart" : "Table"}</Button>
               <Button size="sm" onClick={() => setRecordFor(active)}><Plus /> Add value</Button>
             </div>
@@ -212,6 +266,8 @@ export function AnalyticsClient({
         </section>
       </div>
 
+      <p className="text-muted-foreground flex gap-2 text-xs leading-relaxed"><Info className="mt-0.5 size-3.5 shrink-0" /><span>A note on attribution: these charts show what happened, not why. A number rising during a campaign doesn&apos;t prove the campaign caused it, and each platform counts conversions its own way, so figures from different sources won&apos;t always match.</span></p>
+
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-medium">Performance summary</h2>
@@ -242,10 +298,13 @@ export function AnalyticsClient({
 
       <RecordDialog series={recordFor} onClose={() => setRecordFor(null)} onSaved={refresh} />
       <GoalDialog open={goalOpen} onOpenChange={setGoalOpen} series={series} onSaved={refresh} />
+      <CustomMetricDialog open={customOpen} onOpenChange={setCustomOpen} onSaved={refresh} />
+      {alertFor && <AlertDialog series={alertFor} onClose={() => setAlertFor(null)} onSaved={refresh} />}
       <Dialog open={metricOpen} onOpenChange={setMetricOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Add a metric</DialogTitle></DialogHeader>
           <div className="flex flex-wrap gap-1.5">
+            <Button variant="ghost" size="sm" onClick={() => { setMetricOpen(false); setCustomOpen(true); }}><Plus /> Your own metric</Button>
             {available.map((m) => (
               <Button key={m.key} variant="outline" size="sm" disabled={pending} onClick={() => start(async () => { const { ok } = await toastAction(addMetric(m.key)); if (ok) { setMetricOpen(false); refresh(); } })}>
                 <Plus /> {m.label}
@@ -255,6 +314,78 @@ export function AnalyticsClient({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function CustomMetricDialog({ open, onOpenChange, onSaved }: { open: boolean; onOpenChange: (open: boolean) => void; onSaved: () => void }) {
+  const [label, setLabel] = useState("");
+  const [unit, setUnit] = useState("number");
+  const [direction, setDirection] = useState("up");
+  const [description, setDescription] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Track your own metric</DialogTitle></DialogHeader>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            start(async () => {
+              const { ok } = await toastAction(addCustomMetric({ label, unit, higher_is_better: direction === "up", description }), "Metric added");
+              if (ok) {
+                setLabel("");
+                setDescription("");
+                onOpenChange(false);
+                onSaved();
+              }
+            });
+          }}
+        >
+          <Field label="Name" htmlFor="cm-label"><Input id="cm-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Demo calls booked" required autoFocus /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Measured in" htmlFor="cm-unit"><AppSelect id="cm-unit" value={unit} onChange={setUnit} options={[{ value: "number", label: "A number" }, { value: "currency", label: "Money" }, { value: "percent", label: "A percentage" }]} /></Field>
+            <Field label="Better when it goes" htmlFor="cm-dir"><AppSelect id="cm-dir" value={direction} onChange={setDirection} options={[{ value: "up", label: "Up" }, { value: "down", label: "Down" }]} /></Field>
+          </div>
+          <Field label="What it means" htmlFor="cm-desc" hint="Optional."><Input id="cm-desc" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+          <DialogFooter><Button type="submit" disabled={pending || !label.trim()}>Add metric</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AlertDialog({ series, onClose, onSaved }: { series: MetricSeries; onClose: () => void; onSaved: () => void }) {
+  const [below, setBelow] = useState(series.metric.alert_below?.toString() ?? "");
+  const [above, setAbove] = useState(series.metric.alert_above?.toString() ?? "");
+  const [pending, start] = useTransition();
+  const value = (v: string) => (v.trim() === "" ? null : Number(v));
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Limits for {series.metric.label}</DialogTitle></DialogHeader>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            start(async () => {
+              const { ok } = await toastAction(setMetricAlerts(series.metric.id, value(below), value(above)), "Limits saved");
+              if (ok) {
+                onClose();
+                onSaved();
+              }
+            });
+          }}
+        >
+          <p className="text-muted-foreground text-[0.8125rem] leading-relaxed">An automation can react when the latest value crosses one of these. Leave a box empty for no limit.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Tell me if below" htmlFor="al-below"><Input id="al-below" type="number" step="any" value={below} onChange={(e) => setBelow(e.target.value)} /></Field>
+            <Field label="Tell me if above" htmlFor="al-above"><Input id="al-above" type="number" step="any" value={above} onChange={(e) => setAbove(e.target.value)} /></Field>
+          </div>
+          <DialogFooter><Button type="submit" disabled={pending}>Save</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

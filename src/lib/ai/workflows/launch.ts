@@ -140,7 +140,7 @@ export const launchPath = defineWorkflow({
   feature: "launch_path",
   effort: "high",
   maxTokens: 24000,
-  scopes: ["profile", "goals", "audit", "documents"],
+  scopes: ["profile", "knowledge", "goals", "audit", "documents"],
   stages: ["Reading about what you're building", "Working out what matters first", "Writing your steps in plain English", "Adding them to your tasks"],
   input: Input,
   output: LaunchPathOutput,
