@@ -1,9 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion, useInView } from "motion/react";
+import { AnimatePresence, motion, useAnimationFrame, useInView } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { BarChart3, Compass, Globe, MessagesSquare, PanelsTopLeft, PenLine } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Sprout } from "@/components/sprout";
 import { cn } from "@/lib/utils";
 
@@ -16,21 +16,66 @@ const NODES = [
   { icon: BarChart3, name: "Analytics", title: "You see what moved", body: "Enter your numbers and compare periods. The next round of advice starts from what really happened." },
 ];
 
-const CIRCLE = "M250 50a200 200 0 1 1 0 400a200 200 0 1 1 0-400";
+const STEP_MS = 2600;
+/** How far each dot sits behind the light, measured in steps around the circle. */
+const COMET = [
+  { offset: 0, r: 5, opacity: 1, glow: true },
+  { offset: 0.1, r: 3, opacity: 0.5, glow: false },
+  { offset: 0.2, r: 2, opacity: 0.25, glow: false },
+];
 
-/** The growth loop as an orbit: a comet circles the modules while the active one lights up. */
+const orbitPoint = (position: number, radius = 200) => {
+  const angle = (position / NODES.length) * Math.PI * 2 - Math.PI / 2;
+  return { x: 250 + Math.cos(angle) * radius, y: 250 + Math.sin(angle) * radius };
+};
+const wrap = (step: number) => ((step % NODES.length) + NODES.length) % NODES.length;
+
+/**
+ * The growth loop as an orbit: a comet circles the modules, and each one lights up as the
+ * comet reaches it. One position drives both, so they can't drift apart.
+ */
 export function Orbit() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-20%" });
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const paused = useRef(false);
+  const position = useRef(0);
+  /** Where the comet is heading after a hover or click. Null while it circles normally. */
+  const goal = useRef<number | null>(null);
+  const dots = useRef<(SVGCircleElement | null)[]>([]);
 
-  useEffect(() => {
-    if (!inView || paused || reduced) return;
-    const id = setInterval(() => setActive((a) => (a + 1) % NODES.length), 2600);
-    return () => clearInterval(id);
-  }, [inView, paused, reduced]);
+  useAnimationFrame((_, delta) => {
+    if (!inView || reduced) return;
+    // Long gaps, such as returning to a hidden tab, shouldn't make the comet leap.
+    const elapsed = Math.min(delta, 50);
+    if (goal.current !== null) position.current += (goal.current - position.current) * (1 - Math.exp(-elapsed / 140));
+    else if (!paused.current) {
+      position.current += elapsed / STEP_MS;
+      const step = wrap(Math.floor(position.current));
+      if (step !== active) setActive(step);
+    }
+    COMET.forEach((dot, i) => {
+      const point = orbitPoint(position.current - dot.offset);
+      dots.current[i]?.setAttribute("cx", point.x.toFixed(2));
+      dots.current[i]?.setAttribute("cy", point.y.toFixed(2));
+    });
+  });
+
+  /** Sends the comet the short way round to a module, and holds it there. */
+  const focus = (index: number) => {
+    const here = goal.current ?? position.current;
+    let distance = wrap(index - here);
+    if (distance > NODES.length / 2) distance -= NODES.length;
+    goal.current = Math.round(here + distance);
+    setActive(index);
+  };
+  /** Carries on from the module it was held at. */
+  const release = () => {
+    if (paused.current || goal.current === null) return;
+    position.current = goal.current;
+    goal.current = null;
+  };
 
   const node = NODES[active];
 
@@ -42,15 +87,21 @@ export function Orbit() {
           <circle cx="250" cy="250" r="130" fill="none" stroke="var(--border)" strokeWidth="1" opacity=".5" />
           {!reduced && (
             <g>
-              <circle r="5" fill="var(--primary)" style={{ filter: "drop-shadow(0 0 10px var(--primary))" }}>
-                <animateMotion dur="15.6s" repeatCount="indefinite" path={CIRCLE} />
-              </circle>
-              <circle r="3" fill="var(--primary)" opacity=".5">
-                <animateMotion dur="15.6s" begin="-0.25s" repeatCount="indefinite" path={CIRCLE} />
-              </circle>
-              <circle r="2" fill="var(--primary)" opacity=".25">
-                <animateMotion dur="15.6s" begin="-0.5s" repeatCount="indefinite" path={CIRCLE} />
-              </circle>
+              {COMET.map((dot, i) => {
+                const start = orbitPoint(-dot.offset);
+                return (
+                  <circle
+                    key={dot.r}
+                    ref={(el) => { dots.current[i] = el; }}
+                    cx={start.x.toFixed(2)}
+                    cy={start.y.toFixed(2)}
+                    r={dot.r}
+                    fill="var(--primary)"
+                    opacity={dot.opacity}
+                    style={dot.glow ? { filter: "drop-shadow(0 0 10px var(--primary))" } : undefined}
+                  />
+                );
+              })}
             </g>
           )}
         </svg>
@@ -65,8 +116,9 @@ export function Orbit() {
           return (
             <button
               key={n.name}
-              onClick={() => { setActive(i); setPaused(true); }}
-              onMouseEnter={() => setActive(i)}
+              onClick={() => { paused.current = true; focus(i); }}
+              onMouseEnter={() => focus(i)}
+              onMouseLeave={release}
               aria-pressed={on}
               style={{ left: `${50 + Math.cos(angle) * 40}%`, top: `${50 + Math.sin(angle) * 40}%` }}
               className="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
