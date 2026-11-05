@@ -22,7 +22,7 @@ Stripe customer keys are restricted, read-only keys. Google and Shopify scopes a
 
 ## Backups and recovery
 
-- **Database:** enable Supabase daily backups, and point-in-time recovery on a paid plan. Test a restore into a separate project before launch, and at least quarterly after.
+- **Database:** the Supabase Free plan has no backups. The Pro plan includes up to 7 days of daily backups automatically, and point-in-time recovery is available on paid plans. Test a restore into a separate project before launch, and at least quarterly after.
 - **Files:** uploaded documents live in the `workspace-files` Supabase Storage bucket. Supabase backups don't include storage objects, so copy the bucket separately if those files matter.
 - **Webhooks:** Stripe retries failed events for three days. Processing is idempotent, so replaying events from the dashboard after an outage is safe.
 - **Stripe is the source of truth for billing:** after a restore, compare subscriptions with Stripe.

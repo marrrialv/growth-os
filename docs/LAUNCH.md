@@ -16,7 +16,7 @@ Put settings in your host's environment variables. For local testing, use `.env.
 2. Apply the migrations: `npx supabase link`, then `npx supabase db push`. The migration history is already recorded on the `growth` project, so this only applies new ones.
 3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. The last one has full access, so keep it server-side only.
 4. Under Authentication, URL Configuration, set the Site URL to your domain, and add `https://YOURDOMAIN/auth/callback` as a redirect URL. Remove `http://localhost:3000/auth/callback` from the live project, and use a separate project for local work.
-5. Turn on daily backups.
+5. Upgrade the project to the Pro plan before real customers use it. The Free plan has no backups at all, and Pro includes daily backups automatically, with no setting to turn on. Check them under Database, Backups.
 
 ## 3. Hosting and domain
 
