@@ -6,7 +6,7 @@
 export const publicEnv = {
   appUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-  supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
+  supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
   posthogKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || "",
   posthogHost: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
   sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN || "",
@@ -37,7 +37,7 @@ export const isEmailConfigured = () => Boolean(serverEnv().resendApiKey);
 export function assertLocalModeAllowed() {
   if (process.env.NODE_ENV === "production" && !serverEnv().allowLocalMode) {
     throw new Error(
-      "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY. Local mode is disabled in production.",
+      "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and SUPABASE_SERVICE_ROLE_KEY. Local mode is disabled in production.",
     );
   }
 }

@@ -14,7 +14,7 @@ const get = (name) => process.env[name] || fileValues[name] || "";
 const REQUIRED = [
   ["Your domain", "NEXT_PUBLIC_APP_URL", (v) => v.startsWith("https://") || "must be your live https:// address"],
   ["Database", "NEXT_PUBLIC_SUPABASE_URL"],
-  ["Database", "NEXT_PUBLIC_SUPABASE_ANON_KEY"],
+  ["Database", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
   ["Database", "SUPABASE_SERVICE_ROLE_KEY"],
   ["AI", "ANTHROPIC_API_KEY"],
   ["Payments", "STRIPE_SECRET_KEY", (v) => v.startsWith("sk_live_") || "is a test key, which is fine for testing but can't take real payments"],

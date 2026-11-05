@@ -141,6 +141,44 @@ describe("platform database rules", () => {
     await expect(new PgliteDb(owner).insert("automation_runs", { workspace_id: wsA, rule_id: rule.id, dedupe_key: "x", status: "succeeded" })).rejects.toThrow();
   });
 
+  it("gives the logged-out role no access to any table or function", async () => {
+    const pg = await getPglite();
+    const { rows: tables } = await pg.query<{ tablename: string }>("with t as materialized (select tablename from pg_tables where schemaname = 'public') select tablename from t where has_table_privilege('anon', format('public.%I', tablename), 'select,insert,update,delete')");
+    expect(tables).toEqual([]);
+    const { rows: functions } = await pg.query<{ proname: string }>("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')");
+    expect(functions).toEqual([]);
+  });
+
+  it("refuses a logged-out call to a privileged function", async () => {
+    const pg = await getPglite();
+    await expect(pg.transaction(async (tx) => {
+      await tx.query("set local role anon");
+      await tx.query("select public.create_workspace('Hijacked', $1)", [owner]);
+    })).rejects.toThrow(/permission denied/);
+  });
+
+  it("limits privileged functions to the server", async () => {
+    const pg = await getPglite();
+    for (const fn of ["public.create_workspace(text,uuid)", "public.reserve_credits(uuid,uuid,text,integer,integer,date)", "public.hit_rate_limit(text,integer,integer)"]) {
+      const { rows } = await pg.query<{ user: boolean; server: boolean }>(`select has_function_privilege('authenticated', '${fn}', 'execute') as "user", has_function_privilege('service_role', '${fn}', 'execute') as server`);
+      expect(rows[0]).toEqual({ user: false, server: true });
+    }
+  });
+
+  it("only leaves server-owned tables without a read rule", async () => {
+    const pg = await getPglite();
+    const { rows } = await pg.query<{ tablename: string }>("select t.tablename from pg_tables t where t.schemaname = 'public' and t.tablename <> '_migrations' and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t.tablename)");
+    expect(rows.map((r) => r.tablename).sort()).toEqual(["integration_secrets", "rate_limits", "stripe_events"]);
+  });
+
+  it("lets members read competitor history, but not rewrite it", async () => {
+    const [competitor] = await new PgliteDb(owner).insert<{ id: string }>("competitor_profiles", { workspace_id: wsA, name: "Rival", website_url: "https://example.org" });
+    await admin.insert("competitor_snapshots", { workspace_id: wsA, competitor_id: competitor.id, facts: {}, fingerprint: "a", changes: [], source_url: "https://example.org" });
+    expect(await new PgliteDb(viewer).select("competitor_snapshots", { where: { competitor_id: competitor.id } })).toHaveLength(1);
+    expect(await new PgliteDb(outsider).select("competitor_snapshots", { where: { competitor_id: competitor.id } })).toEqual([]);
+    await expect(new PgliteDb(owner).insert("competitor_snapshots", { workspace_id: wsA, competitor_id: competitor.id, facts: {}, fingerprint: "b", changes: [] })).rejects.toThrow();
+  });
+
   it("reserves credits atomically and never past the allowance", async () => {
     const reserve = () => admin.rpc<string | null>("reserve_credits", { p_workspace: wsA, p_user: owner, p_workflow: "t", p_credits: 2, p_allowance: 5, p_period: "2026-01-01" });
     const results = await Promise.all([reserve(), reserve(), reserve(), reserve()]);

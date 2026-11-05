@@ -150,7 +150,8 @@ The living record of what's built, what's left, and what needs credentials.
 ### Engineering
 - [x] CSP, HSTS, robots, sitemap and social metadata
 - [x] Unit, RLS, automation, webhook and provider tests, plus browser walkthroughs
-- [~] Everything on real Supabase: migrations and RLS are tested in embedded Postgres, not on a Supabase project
+- [x] Migrations, RLS, storage, login, onboarding and invitations tested on a real Supabase project (`tests/e2e/supabase-live.mjs`), including direct attacks between accounts
+- [ ] Signup and password reset emails on real Supabase (the test uses confirmed accounts to avoid emailing fake addresses)
 
 ## Before launch
 

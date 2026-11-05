@@ -1,6 +1,8 @@
 // The connected platform: team roles, knowledge, execution, experiments, campaigns, analytics,
 // automations, integrations and sharing. Needs a running server (npm run dev).
-import { BASE, launch, shot } from "./lib.mjs";
+import { BASE, launch, requireLocalMode, shot } from "./lib.mjs";
+
+requireLocalMode();
 
 const { browser, page, errors } = await launch();
 page.setDefaultTimeout(30000);

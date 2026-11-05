@@ -1,5 +1,7 @@
 // Smoke test for a production build in local mode. See README for how to start one.
-import { BASE, launch, shot } from "./lib.mjs";
+import { BASE, launch, requireLocalMode, shot } from "./lib.mjs";
+
+requireLocalMode();
 
 const { browser, page, errors } = await launch();
 page.setDefaultTimeout(30000);

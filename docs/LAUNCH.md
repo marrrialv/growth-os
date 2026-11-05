@@ -13,9 +13,9 @@ Put settings in your host's environment variables. For local testing, use `.env.
 ## 2. Database and login (Supabase)
 
 1. Create a project at supabase.com.
-2. Apply the migrations: `npx supabase link`, then `npx supabase db push`.
-3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. The last one has full access, so keep it server-side only.
-4. Under Authentication, URL Configuration, set the Site URL to your domain, and add `https://YOURDOMAIN/auth/callback` as a redirect URL.
+2. Apply the migrations: `npx supabase link`, then `npx supabase db push`. The migration history is already recorded on the `growth` project, so this only applies new ones.
+3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. The last one has full access, so keep it server-side only.
+4. Under Authentication, URL Configuration, set the Site URL to your domain, and add `https://YOURDOMAIN/auth/callback` as a redirect URL. Remove `http://localhost:3000/auth/callback` from the live project, and use a separate project for local work.
 5. Turn on daily backups.
 
 ## 3. Hosting and domain
@@ -95,7 +95,7 @@ Google requires app verification, which can take weeks. Start it early if your c
 1. `npm run launch:check` shows nothing left to do.
 2. `npm test` passes.
 3. On the live site, with a new account, go through: signup, onboarding, an audit, a recommendation turned into a task, inviting a second person, and deleting that test account.
-4. **Check isolation on real Supabase.** With two accounts, confirm neither can see the other's workspace.
+4. **Check isolation on real Supabase:** run `node tests/e2e/supabase-live.mjs`. It attacks one test account from another, and deletes both afterward.
 5. Restore a backup into a separate project, following `docs/OPERATIONS.md`.
 6. Get an independent security review. `SECURITY-REVIEW.md` lists what to cover.
 

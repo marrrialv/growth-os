@@ -8,16 +8,17 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 
 - `npm run dev`: start at http://localhost:3000. Runs with no configuration (local mode).
 - `npm test`: unit, RLS, automation, webhook and AI provider tests (vitest).
-- `npm run test:e2e`: full product walkthrough against a running dev server, using the machine's Chrome. Screenshots go to `.data/shots`.
+- `npm run test:e2e`: full product walkthrough against a running dev server, using the machine's Chrome. Screenshots go to `.data/shots`. It needs local mode (Supabase lines in `.env.local` commented out), and refuses to run otherwise, because it signs up with fake emails.
 - `node tests/e2e/platform.mjs`: roles, invitations, knowledge, execution, experiments, campaigns, analytics, automations, integrations and sharing.
 - `node tests/e2e/launch.mjs`: legal pages, signup consent, support, 404s, icons and analytics consent.
+- `node tests/e2e/supabase-live.mjs`: runs against the real Supabase project in `.env.local`, including direct attacks between accounts. Creates confirmed throwaway accounts and always deletes them.
 - `npm run launch:check`: which launch settings are missing. See `docs/LAUNCH.md`.
 - `npm run typecheck`, `npx eslint src tests`, `npm run build`.
 
 ## Architecture
 
 - `src/app/(marketing)`, `(auth)`: public site and login. `src/app/app/*`: the authenticated product. `src/app/onboarding`.
-- `src/lib/db`: the `Db` interface with two adapters. **Supabase** in production; **PGlite** (embedded Postgres) in local mode, which applies the same `supabase/migrations` and runs queries as the `authenticated` role, so RLS behaves the same. App code never touches a client directly.
+- `src/lib/db`: the `Db` interface with two adapters. **Supabase** in production; **PGlite** (embedded Postgres) in local mode, which applies the same `supabase/migrations` and runs queries as the `authenticated` role, so RLS behaves the same, and copies Supabase's default grants to `anon`. App code never touches a client directly. Nothing uses `anon` for data: logged-out pages go through the server.
   - `getUserDb(userId)` runs under RLS. `getAdminDb()` bypasses it, and is only for server-owned writes: subscriptions, usage, generation logs, notifications, webhooks.
 - `src/lib/workspace.ts`: `requireWorkspace()` for pages, `workspaceForAction()` for actions and routes. The active-workspace cookie is only a preference and is checked against memberships.
 - `src/lib/actions/*`: server actions. Validate with zod, wrap in `safely()`, and always filter by `workspace_id`. Pass the access level to `workspaceForAction` ("read", "edit", "manage", "admin"). Cross-workspace foreign keys are refused by the `enforce_same_workspace` trigger; add new referencing columns to it, and verify ownership in the action for a clear error message.

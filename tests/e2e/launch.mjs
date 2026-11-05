@@ -1,7 +1,9 @@
 // Launch basics: legal pages, signup consent, support, 404s, icons, sharing image and analytics consent.
 // Needs a running server (npm run dev). To test the analytics banner, run the server and this script
 // with NEXT_PUBLIC_POSTHOG_KEY=phc_test and EXPECT_ANALYTICS=true. Requests to PostHog are blocked here.
-import { BASE, launch, shot } from "./lib.mjs";
+import { BASE, launch, requireLocalMode, shot } from "./lib.mjs";
+
+requireLocalMode();
 
 const { browser, page, errors } = await launch();
 page.setDefaultTimeout(30000);

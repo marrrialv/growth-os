@@ -1,6 +1,8 @@
 // Full product walkthrough against a running server: npm run dev, then npm run test:e2e
 // Signs up a new local account and exercises every module.
-import { BASE, launch, shot } from "./lib.mjs";
+import { BASE, launch, requireLocalMode, shot } from "./lib.mjs";
+
+requireLocalMode();
 
 const { browser, page, errors } = await launch();
 page.setDefaultTimeout(30000);

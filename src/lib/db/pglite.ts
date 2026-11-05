@@ -13,6 +13,9 @@ import { Condition, Db, DbError, Row, SelectOptions, Where } from "./types";
 
 const BOOTSTRAP = `
   do $$ begin
+    if not exists (select 1 from pg_roles where rolname = 'anon') then
+      create role anon nologin;
+    end if;
     if not exists (select 1 from pg_roles where rolname = 'authenticated') then
       create role authenticated nologin;
     end if;
@@ -20,6 +23,12 @@ const BOOTSTRAP = `
       create role service_role nologin bypassrls;
     end if;
   end $$;
+  -- Same defaults as a real Supabase project, where anon can reach anything new in public.
+  -- Without this, the local database hides access that migrations must remove.
+  grant usage on schema public to anon;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   create schema if not exists auth;
   create table if not exists auth.users (
     id uuid primary key default gen_random_uuid(),

@@ -33,7 +33,7 @@ Growth OS has baseline protections, but **it hasn't had a full security review a
 - Check the `enforce_same_workspace` trigger covers every referencing column, including any added later.
 - `getAdminDb()` usages should be audited one by one. There are more now: team actions, automation, integrations, activity and shared reports.
 - The automation engine runs AI workflows as the workspace owner. Review that a member can't use a rule to exceed what they could do directly. Rule management requires manager or above.
-- Check that Postgres function grants are as narrow as they should be, including for `anon`.
+- Grants were tightened after a real Supabase check found `anon` could run privileged functions (migration 0007). Tests now fail if `anon` can reach any table or function. Recheck after adding any new schema.
 
 **AI and cost**
 - Review prompt injection from websites and documents, including through the knowledge layer, which now stores statements derived from those pages. Output is rendered as text and can't trigger actions, but it can mislead. Test it with a real model.

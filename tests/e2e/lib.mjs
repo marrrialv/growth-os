@@ -1,10 +1,22 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 
 export const BASE = process.env.BASE_URL || "http://localhost:3000";
 export const SHOTS = process.env.SHOTS_DIR || path.join(process.cwd(), ".data", "shots");
 mkdirSync(SHOTS, { recursive: true });
+
+/**
+ * These walkthroughs sign up through the form, which on a real Supabase project would create
+ * accounts and send emails to fake addresses. They need local mode, unless a run sets its own database.
+ */
+export function requireLocalMode() {
+  const settings = existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "";
+  if (/^NEXT_PUBLIC_SUPABASE_URL=\s*\S/m.test(settings) && !process.env.PGLITE_DATA_DIR) {
+    console.error("This test signs up with fake emails, so it won't run against your real Supabase project.\nComment out the Supabase lines in .env.local and restart the server to use local mode, or run tests/e2e/supabase-live.mjs.");
+    process.exit(2);
+  }
+}
 
 /** Uses the machine's Chrome, so no separate browser download is needed. */
 export async function launch({ width = 1440, height = 900 } = {}) {
