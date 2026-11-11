@@ -6,21 +6,21 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const SLIDES = [
-  { bg: "#f3efe4", ink: "#1c211b", title: "Your studio has more wall than you think", note: "Slide 1: the hook. Big text, plain background.", show: "Large headline over a soft cream background", say: "Your studio has more wall than you think" },
-  { bg: "#b8f24e", ink: "#10160a", title: "Most people only use the bottom half", note: "Slide 2: name the problem.", show: "Photo of a real room, with the empty upper wall visible", say: "Most people only use the bottom half" },
-  { bg: "#1c241d", ink: "#f2f6ea", title: "Go up, not out", note: "Slide 3: the idea. One line only.", show: "Shelf running above a door frame, shot from below", say: "Go up, not out" },
-  { bg: "#ff8a3d", ink: "#1c1208", title: "Three shelves. Five minutes.", note: "Slide 4: make it feel easy.", show: "Your hands clicking one panel into place", say: "Three shelves. Five minutes." },
-  { bg: "#f3efe4", ink: "#1c211b", title: "Save this for your next move", note: "Slide 5: ask for one small thing.", show: "Your logo, small, under one line of text", say: "Save this for your next move" },
+  { bg: "#f3efe4", ink: "#1c211b", title: "You did the work. Why are you still waiting to get paid?", note: "Slide 1: the hook. Big text, plain background.", show: "Large headline over a soft cream background", say: "You did the work. Why are you still waiting to get paid?" },
+  { bg: "#b8f24e", ink: "#10160a", title: "The awkward follow-up email", note: "Slide 2: name the problem.", show: "A half-written email that starts \"Just checking in…\"", say: "The awkward follow-up email" },
+  { bg: "#1c241d", ink: "#f2f6ea", title: "Remind before it's late, not after", note: "Slide 3: the idea. One line only.", show: "A simple timeline: due date, with reminders before and after it", say: "Remind before it's late, not after" },
+  { bg: "#ff8a3d", ink: "#1c1208", title: "Three nudges. Zero awkward emails.", note: "Slide 4: make it feel easy.", show: "Screenshot of the reminder schedule, with one switch turned on", say: "Three nudges. Zero awkward emails." },
+  { bg: "#f3efe4", ink: "#1c211b", title: "Save this for your next invoice", note: "Slide 5: ask for one small thing.", show: "Your logo, small, under one line of text", say: "Save this for your next invoice" },
 ];
 
 const TABS = [
-  { id: "pov", label: "Point of view", icon: Eye, title: "A friend who's solved this", body: "Write every slide as if you're texting one person who lives in a tiny flat. Use \"you\". Never say \"customers\". No face on camera needed." },
-  { id: "image", label: "Images", icon: Camera, title: "Shoot it on your phone", body: "Use real photos of a real room, near a window, in the morning. Shoot from low down, so the wall looks tall. Avoid stock photos and heavy filters." },
-  { id: "writing", label: "Writing", icon: PenLine, title: "One idea per slide", body: "Keep it under 10 words a slide, and large enough to read on a phone. Caption: \"Which wall are you ignoring right now?\" A question gets replies." },
-  { id: "todo", label: "To-do list", icon: ListChecks, title: "About 45 minutes, start to finish", body: "Take 3 photos of your wall. Lay out 5 slides using one template. Paste the caption. Post on Tuesday. Reply to every comment that day." },
+  { id: "pov", label: "Point of view", icon: Eye, title: "A freelancer who's been there", body: "Write every slide as if you're messaging one freelancer who's owed money right now. Use \"you\". Never say \"users\". No face on camera needed." },
+  { id: "image", label: "Images", icon: Camera, title: "Screenshots, not stock photos", body: "Use real screenshots of your app, cropped to one thing per slide. Keep plenty of empty space so they read on a phone. Avoid stock photos of people shaking hands." },
+  { id: "writing", label: "Writing", icon: PenLine, title: "One idea per slide", body: "Keep it under 12 words a slide, and large enough to read on a phone. Caption: \"What's the longest you've waited for an invoice to be paid?\" A question gets replies." },
+  { id: "todo", label: "To-do list", icon: ListChecks, title: "About 45 minutes, start to finish", body: "Take 2 screenshots of your app. Lay out 5 slides using one template. Paste the caption. Post on Tuesday morning. Reply to every comment that day." },
 ] as const;
 
-/** An interactive example of one post from the Content Planner. It's labeled as using a fictional store. */
+/** An interactive example of one post from the Content Planner. It's labeled as using a fictional app. */
 export function BlueprintDemo() {
   const [slide, setSlide] = useState(0);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("pov");
@@ -62,7 +62,7 @@ export function BlueprintDemo() {
       </div>
 
       <div className="min-w-0">
-        <p className="text-muted-foreground font-mono text-[0.6875rem]">Example post for a fictional store · Instagram carousel · Tuesday</p>
+        <p className="text-muted-foreground font-mono text-[0.6875rem]">Example post for a fictional app · LinkedIn carousel · Tuesday</p>
         <div className="panel mt-3 p-4">
           <p className="section-label">{`Slide ${slide + 1}`}</p>
           <AnimatePresence mode="wait" initial={false}>

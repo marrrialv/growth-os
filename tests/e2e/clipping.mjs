@@ -42,7 +42,7 @@ for (const [width, height] of SIZES) {
 
   // Scanner: its browser mock must fit below the nav and above the bottom edge.
   const scanner = await page.evaluate(() => {
-    const url = [...document.querySelectorAll("span")].find((s) => s.textContent.includes("fernhouse.example") && s.closest(".panel"));
+    const url = [...document.querySelectorAll("span")].find((s) => s.textContent.includes("nudgebill.example") && s.closest(".panel"));
     const panel = url.closest(".panel");
     const section = panel.closest("section");
     const top = section.getBoundingClientRect().top + window.scrollY;
@@ -51,7 +51,7 @@ for (const [width, height] of SIZES) {
   });
   await page.waitForTimeout(800);
   const scan = await page.evaluate(() => {
-    const url = [...document.querySelectorAll("span")].find((s) => s.textContent.includes("fernhouse.example") && s.closest(".panel"));
+    const url = [...document.querySelectorAll("span")].find((s) => s.textContent.includes("nudgebill.example") && s.closest(".panel"));
     const box = url.closest(".panel").getBoundingClientRect();
     const heading = url.closest("section").querySelector("h2").getBoundingClientRect();
     return { top: Math.round(box.top), bottom: Math.round(box.bottom), headingTop: Math.round(heading.top), inner: window.innerHeight };

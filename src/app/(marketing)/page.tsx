@@ -18,11 +18,12 @@ import { Receipt } from "@/components/marketing/sections/receipt";
 import { Scanner } from "@/components/marketing/sections/scanner";
 import { StudioDemo } from "@/components/marketing/sections/studio-demo";
 import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
+import { ASSET_TYPES } from "@/lib/ai/catalog";
 import { BUSINESS_MODELS } from "@/lib/domain";
 import Link from "next/link";
 
 const pill = "bg-card text-muted-foreground rounded-full border px-4 py-2 text-sm whitespace-nowrap";
-const FORMATS = ["Google Ads", "Meta Ads", "Newsletters", "Video scripts", "Campaign briefs", "Content calendars", "Product descriptions", "Short-form hooks", "Email sequences"];
+const FORMATS = ["Google Ads", "Meta Ads", "Newsletters", "Video scripts", "Campaign briefs", "Content calendars", "Launch announcements", "Short-form hooks", "Email sequences"];
 
 function Heading({ eyebrow, title, body, center }: { eyebrow: string; title: string; body?: string; center?: boolean }) {
   return (
@@ -50,7 +51,7 @@ export default function HomePage() {
         <section className="pt-[4.5rem] pb-6 md:pt-20 md:pb-8">
           <p className="section-label mb-6 text-center"><Scramble text="Built for every kind of online business" /></p>
           <div className="space-y-3">
-            <Marquee speed={46} items={BUSINESS_MODELS.filter((m) => m.id !== "other").map((m) => (<span key={m.id} className={pill}>{m.label}</span>))} />
+            <Marquee speed={46} items={[...BUSINESS_MODELS].filter((m) => m.id !== "other").sort((a, b) => Number(b.id === "startup") - Number(a.id === "startup")).map((m) => (<span key={m.id} className={pill}>{m.label}</span>))} />
             <Marquee reverse speed={52} items={FORMATS.map((f) => (<span key={f} className={pill}>{f}</span>))} />
           </div>
         </section>
@@ -94,7 +95,7 @@ export default function HomePage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-28 md:px-8 md:py-44">
-          <Heading eyebrow="Marketing Studio" title="Pick a format. Pick a tone. Go." body="Seventeen formats, from Google Ads to video scripts. Edit, refine, export and organize everything into campaigns. Try the buttons." />
+          <Heading eyebrow="Marketing Studio" title="Pick a format. Pick a tone. Go." body={`${ASSET_TYPES.length} formats, from Google Ads to launch plans. Edit, refine, export and organize everything into campaigns. Try the buttons.`} />
           <Reveal className="mt-12"><StudioDemo /></Reveal>
         </section>
 

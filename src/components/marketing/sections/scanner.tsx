@@ -15,7 +15,7 @@ const STEPS = [
 const TAGS = [
   { at: 0.14, y: "6%", side: "right", tone: "bg-forest-soft text-forest-ink", label: "Verified", text: "Headline names the product, not the outcome" },
   { at: 0.3, y: "30%", side: "right", tone: "bg-forest-soft text-forest-ink", label: "Verified", text: "The only call to action is \"Learn more\"" },
-  { at: 0.46, y: "60%", side: "left", tone: "bg-amber-soft text-amber-ink", label: "Assumption", text: "Visitors may not see why it beats big-box stores" },
+  { at: 0.46, y: "60%", side: "left", tone: "bg-amber-soft text-amber-ink", label: "Assumption", text: "Visitors may not see why it beats a spreadsheet" },
   { at: 0.62, y: "80%", side: "right", tone: "bg-forest-soft text-forest-ink", label: "Verified", text: "No pricing shown or linked" },
 ];
 
@@ -55,11 +55,11 @@ export function Scanner() {
                 <span className="bg-input size-2.5 rounded-full" />
                 <span className="bg-input size-2.5 rounded-full" />
                 <span className="bg-input size-2.5 rounded-full" />
-                <span className="bg-muted text-muted-foreground ml-2 flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[0.6875rem]"><Lock className="size-2.5" /> fernhouse.example</span>
+                <span className="bg-muted text-muted-foreground ml-2 flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[0.6875rem]"><Lock className="size-2.5" /> nudgebill.example</span>
                 <span className="text-muted-foreground ml-auto hidden text-[0.625rem] sm:block">Fictional business</span>
               </div>
               <div className="relative h-[19rem] space-y-4 p-5 md:h-[25rem] md:p-8">
-                <p className="display text-2xl md:text-3xl">Modular shelving systems</p>
+                <p className="display text-2xl md:text-3xl">Smart invoicing software</p>
                 <div className="space-y-1.5"><div className="bg-secondary h-2 w-4/5 rounded" /><div className="bg-secondary h-2 w-3/5 rounded" /></div>
                 <span className="border-input inline-block rounded-lg border px-3 py-1.5 text-xs">Learn more</span>
                 <div className="grid grid-cols-3 gap-2 pt-2">

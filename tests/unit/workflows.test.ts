@@ -239,3 +239,13 @@ describe("beginner guidance", () => {
     for (const workflow of Object.values(WORKFLOWS)) expect(workflow.system).toMatch(/new to marketing/i);
   });
 });
+
+describe("homepage claims", () => {
+  it("shows each workflow's real context, as the page says it does", async () => {
+    const { WORKFLOWS: SHOWN } = await import("@/components/marketing/sections/context-terminal");
+    const real = { strategist: "strategist_chat", marketing: "marketing_generate", pricing: "pricing_advisor", conversion: "conversion_studio", planner: "growth_plan" };
+    for (const [label, id] of Object.entries(real)) {
+      expect([...SHOWN[label]].sort(), label).toEqual([...WORKFLOWS[id].scopes].sort());
+    }
+  });
+});

@@ -5,15 +5,19 @@ import { useRef, useState } from "react";
 import { useTypewriter } from "../fx";
 import { cn } from "@/lib/utils";
 
-const SCOPES = ["profile", "goals", "audit", "competitors", "marketing", "recommendations", "metrics", "plan", "tasks", "documents"];
+const SCOPES = ["profile", "knowledge", "brand", "decisions", "goals", "audit", "competitors", "marketing", "recommendations", "experiments", "metrics", "plan", "tasks", "documents"];
 
-/** The real context scopes each workflow declares in src/lib/ai/workflows. */
-const WORKFLOWS: Record<string, string[]> = {
-  strategist: ["profile", "goals", "audit", "competitors", "marketing", "recommendations", "metrics", "plan", "tasks", "documents"],
-  marketing: ["profile", "goals", "audit", "marketing", "documents"],
-  pricing: ["profile", "goals", "audit", "competitors", "metrics", "documents"],
-  conversion: ["profile", "goals", "audit", "metrics"],
-  planner: ["profile", "goals", "audit", "recommendations", "marketing", "metrics", "tasks", "competitors"],
+/**
+ * The real context scopes each workflow declares in src/lib/ai/workflows (strategist_chat,
+ * marketing_generate, pricing_advisor, conversion_studio, growth_plan). Keep these in step,
+ * since the page presents them as accurate. A unit test checks they match.
+ */
+export const WORKFLOWS: Record<string, string[]> = {
+  strategist: ["profile", "knowledge", "decisions", "goals", "audit", "competitors", "marketing", "recommendations", "experiments", "metrics", "plan", "tasks", "documents"],
+  marketing: ["profile", "brand", "knowledge", "goals", "audit", "marketing", "documents"],
+  pricing: ["profile", "knowledge", "decisions", "goals", "audit", "competitors", "metrics", "documents"],
+  conversion: ["profile", "knowledge", "brand", "experiments", "goals", "audit", "metrics"],
+  planner: ["profile", "knowledge", "decisions", "goals", "audit", "recommendations", "experiments", "marketing", "metrics", "tasks", "competitors"],
 };
 
 export function ContextTerminal() {
@@ -49,7 +53,7 @@ export function ContextTerminal() {
             </button>
           ))}
         </div>
-        <pre className={cn("text-primary/90 h-[22rem] overflow-hidden p-4 font-mono text-[0.8125rem] leading-relaxed whitespace-pre-wrap", !done && "type-caret")}>{typed}</pre>
+        <pre className={cn("text-primary/90 h-[26rem] overflow-hidden p-4 font-mono text-[0.8125rem] leading-relaxed whitespace-pre-wrap", !done && "type-caret")}>{typed}</pre>
       </div>
       <div className="panel grid grid-cols-2 content-start gap-2 p-3">
         {SCOPES.map((scope, i) => {

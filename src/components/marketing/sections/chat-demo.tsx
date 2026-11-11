@@ -8,10 +8,10 @@ import { Sprout } from "@/components/sprout";
 import { leafBurst } from "@/lib/confetti";
 
 const SCRIPT = [
-  { from: "you", text: "We get visitors but barely any add to cart. What should I fix first?" },
-  { from: "os", text: "Start with the homepage message. Your audit shows it leads with \"modular shelving\", while your profile says people buy to solve small-space problems. That doesn't appear until far down the page." },
+  { from: "you", text: "People sign up, but most never send their first invoice. What should I fix first?" },
+  { from: "os", text: "Start with setup. Your profile says freelancers sign up to get paid faster, but new accounts are asked for tax and branding details before they can send anything. That's the likeliest place they stall." },
   { from: "you", text: "Why not run more ads instead?" },
-  { from: "os", text: "More traffic would land on the same mismatch. I'd fix the message first, then test ads. This assumes small-space buyers are your main segment, so check that against your orders." },
+  { from: "os", text: "More signups would hit the same wall. I'd let people send one invoice first and fill in details later, then test ads. This assumes setup is where they stop, so check where new accounts drop off before rebuilding it." },
 ];
 
 /** A scripted conversation that plays when scrolled into view. It's labeled as an example on the page. */
@@ -87,10 +87,10 @@ export function ChatDemo() {
           {count > SCRIPT.length && (
             <motion.div key="rec" layout initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 22 }} className="bg-card rounded-xl border p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-medium">Lead with the small-space outcome</p>
+                <p className="text-sm font-medium">Let new users send an invoice before setup</p>
                 <span className="bg-amber-soft text-amber-ink rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium">High</span>
               </div>
-              <p className="text-muted-foreground mt-1 text-xs">Measure: add-to-cart rate from the homepage</p>
+              <p className="text-muted-foreground mt-1 text-xs">Measure: share of new signups who send a first invoice within a day</p>
               <button
                 disabled={added}
                 onClick={(e) => {

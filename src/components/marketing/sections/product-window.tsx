@@ -15,7 +15,7 @@ export function ProductWindow() {
       <div className="bg-card overflow-hidden rounded-2xl border" style={{ boxShadow: "0 -30px 120px -30px rgb(184 242 78 / 0.28), 0 60px 120px -40px black" }}>
         <div className="flex items-center gap-2 border-b px-4 py-2.5">
           <SproutMark className="size-5" />
-          <span className="text-[0.8125rem] font-medium">Fern House</span>
+          <span className="text-[0.8125rem] font-medium">Nudgebill</span>
           <span className="text-muted-foreground ml-auto font-mono text-[0.625rem]">Illustration, fictional business</span>
         </div>
         <div className="grid md:grid-cols-[13rem_1fr]">
@@ -48,7 +48,7 @@ export function ProductWindow() {
                 <p className="text-on-charcoal-muted mt-1 text-xs">Turn your recommendations into dated tasks.</p>
               </div>
               <div className="space-y-1.5 rounded-xl border p-3">
-                {["Rewrite the headline", "Show pricing", "Add real proof"].map((t, i) => (
+                {["Rewrite the headline", "Show pricing", "Shorten signup"].map((t, i) => (
                   <motion.div key={t} initial={{ opacity: 0, x: -8 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: 0.4 + i * 0.1 }} className="flex items-center gap-2 text-xs">
                     <span className="border-input size-3 rounded-full border" /> {t}
                   </motion.div>

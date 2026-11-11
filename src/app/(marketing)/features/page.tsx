@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ASSET_TYPES } from "@/lib/ai/catalog";
 import { Eyebrow, Reveal, SpotlightCard, TwinkleField } from "@/components/marketing/fx";
 import { GrowthField } from "@/components/marketing/fx";
 import { Sprout } from "@/components/sprout";
@@ -28,7 +29,7 @@ const SECTIONS = [
     label: "Create and improve",
     title: "Work that starts from what you've learned.",
     items: [
-      ["Marketing Studio", ["17 formats, from Google Ads to video scripts", "Controls for objective, audience, platform, tone and format", "Edit, regenerate, refine, copy and export", "Organize everything into campaigns"]],
+      ["Marketing Studio", [`${ASSET_TYPES.length} formats, from Google Ads to launch plans`, "Controls for objective, audience, platform, tone and format", "Edit, regenerate, refine, copy and export", "Organize everything into campaigns"]],
       ["Conversion Studio", ["Analyze a live page or pasted copy", "Better headlines, CTAs and value propositions", "Wireframe-style page structures", "A/B test ideas with falsifiable hypotheses"]],
       ["Pricing & Monetization", ["Review your structure and find weak spots", "Develop tiers and compare packaging", "Upsell ideas and pricing-page copy", "Data-backed conclusions kept apart from general advice"]],
       ["Onboarding & Retention", ["Find friction in your onboarding flow", "Welcome emails and complete sequences", "Retention campaigns with triggers", "Churn risks, when you provide data"]],

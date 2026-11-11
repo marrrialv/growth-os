@@ -8,7 +8,7 @@ import { Sprout } from "@/components/sprout";
 import { cn } from "@/lib/utils";
 
 const NODES = [
-  { icon: Globe, name: "Audit", title: "An audit finds the weak spot", body: "Your page leads with the category, but your buyers come for a specific outcome. Now you know, and so does every other module." },
+  { icon: Globe, name: "Audit", title: "An audit finds the weak spot", body: "Your homepage names the category, but people sign up for a specific outcome. Now you know, and so does every other module." },
   { icon: MessagesSquare, name: "Strategist", title: "The Strategist explains why it matters", body: "Ask about the finding. The answer draws on your audit, goals and numbers, with its assumptions stated." },
   { icon: PenLine, name: "Marketing", title: "Marketing drafts new messaging", body: "Campaign copy starts from what the audit found, in your voice, for your audience." },
   { icon: PanelsTopLeft, name: "Conversion", title: "The page gets rewritten", body: "Structured landing-page copy, section by section, with tests worth running." },

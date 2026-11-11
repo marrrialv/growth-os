@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const RECS = [
   { id: "hero", title: "Rewrite the homepage headline", tag: "High" },
-  { id: "price", title: "Show pricing on the homepage", tag: "High" },
-  { id: "proof", title: "Add a real customer photo", tag: "Medium" },
+  { id: "signup", title: "Let people try it before setup", tag: "High" },
+  { id: "proof", title: "Add a product screenshot above the fold", tag: "Medium" },
 ];
 
 /** Drag a recommendation onto the board. Buttons offer the same action without dragging. */

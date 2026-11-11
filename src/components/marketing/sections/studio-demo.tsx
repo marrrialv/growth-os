@@ -20,28 +20,28 @@ type Tone = (typeof TONES)[number];
 
 const COPY: Record<Format, Record<Tone, string>> = {
   meta: {
-    Warm: "Your studio has more wall than you think.\n\nShelving that fits the room you actually have, one panel at a time.\n\nDesign your wall →",
-    Direct: "Small apartment. Too many books.\n\nModular shelves that click together in minutes. No drilling plan needed.\n\nBuild yours →",
-    Bold: "Stop buying furniture for a bigger home you don't have.\n\nShelves for the room you're in right now.\n\nStart small →",
+    Warm: "You did the work. Getting paid shouldn't be a second job.\n\nNudgebill sends friendly payment reminders for you, so you never have to write the awkward email.\n\nSend your first invoice →",
+    Direct: "Freelancer? Late invoices?\n\nNudgebill reminds clients before and after the due date, automatically. Set it up once.\n\nTry it free →",
+    Bold: "Stop chasing clients for money you already earned.\n\nLet the reminders do the chasing.\n\nStart free →",
   },
   google: {
-    Warm: "Shelves Made For Small Rooms\nGrow One Panel At A Time\nDesign Your Wall In Minutes",
-    Direct: "Modular Shelving For Renters\nNo Drilling Plan Needed\nStarter Kits Available",
-    Bold: "Your Wall Can Do More\nSmall Space, Big Library\nBuild It Your Way",
+    Warm: "Get Paid Without The Chasing\nPolite Reminders, Sent For You\nSend Your First Invoice Today",
+    Direct: "Invoicing For Freelancers\nAutomatic Payment Reminders\nTry It Free",
+    Bold: "Stop Chasing Late Payments\nYour Invoices, On Autopilot\nFewer Awkward Money Emails",
   },
   email: {
-    Warm: "Subject: A little more room\n\nHi [first name],\n\nMost people underestimate their walls. Here's how to fit a whole library in the corner you've been ignoring…",
-    Direct: "Subject: Three layouts for small rooms\n\nHi [first name],\n\nPick the layout that matches your space. Each one links straight to the parts you need…",
-    Bold: "Subject: Your bookshelf is lying to you\n\nHi [first name],\n\nIt says you're out of room. You aren't. Here's the proof, in your own apartment…",
+    Warm: "Subject: Your first invoice, in two minutes\n\nHi [first name],\n\nWelcome to Nudgebill. The quickest way to see how it works is to send one real invoice. Here's how…",
+    Direct: "Subject: Three reminder schedules to try\n\nHi [first name],\n\nPick the one that matches how your clients pay. Each one takes a single click to turn on…",
+    Bold: "Subject: You're too polite about money\n\nHi [first name],\n\nWaiting and hoping isn't a payment plan. Here's a better one, and it takes a minute to set up…",
   },
   hook: {
-    Warm: "\"This corner was doing nothing. Watch what happens next.\"",
-    Direct: "\"Three shelves. Five minutes. No drill plan.\"",
-    Bold: "\"You don't need a bigger apartment. You need this.\"",
+    Warm: "\"Here's what happens when an invoice goes unpaid.\"",
+    Direct: "\"Three reminders. Zero awkward emails.\"",
+    Bold: "\"Your client didn't forget. They're waiting for a nudge.\"",
   },
 };
 
-/** A hands-on taste of the studio. The copy is prewritten for a fictional store, and the page says so. */
+/** A hands-on taste of the studio. The copy is prewritten for a fictional app, and the page says so. */
 export function StudioDemo() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-20%" });
@@ -72,7 +72,7 @@ export function StudioDemo() {
       <div className="grid-lines relative min-h-72 p-5 md:p-7">
         <p className={cn("text-[1.0625rem] leading-relaxed whitespace-pre-wrap md:text-xl", !done && "type-caret")}>{typed}</p>
       </div>
-      <p className="text-muted-foreground border-t px-4 py-2.5 font-mono text-[0.6875rem]">Sample copy for a fictional store. In the app, drafts come from your own business context.</p>
+      <p className="text-muted-foreground border-t px-4 py-2.5 font-mono text-[0.6875rem]">Sample copy for a fictional app. In the app, drafts come from your own business context.</p>
     </div>
   );
 }
