@@ -37,6 +37,12 @@ Back up `INTEGRATION_ENCRYPTION_KEY` somewhere safe. If it's lost, every custome
 3. Test each workflow on two or three real businesses: website audit, Strategist, Marketing Studio, Content Planner, Launch Path, pricing, retention, conversion, competitor analysis and comparison, growth plan and performance summary. Is it specific? Does it invent anything? Would you pay for it?
 4. Note the cost of each run, shown in Settings under Usage. You need these numbers for step 5.
 
+### Creative Studio
+
+1. Apply migration `0008_creative_studio.sql` (step 2 covers it).
+2. Try the studio with a real key: three concepts, a generated carousel, a few edits ("make the headline larger", "more premium", "use my product screenshot"), a TikTok version and a ZIP export. Check the slides never describe features the business doesn't have.
+3. Image generation is optional and off by default. To turn it on, set `IMAGE_PROVIDER=openai`, `OPENAI_API_KEY` and optionally `IMAGE_MODEL`, then generate a carousel and check the backgrounds. It hasn't been tested against the live service yet. Each image reserves 2 credits and refunds them if it fails. Set a spending limit with that provider too.
+
 ## 5. Pricing and limits
 
 In `src/lib/billing/plans.ts`, using the costs from step 4:

@@ -25,6 +25,8 @@ New workspaces start on Free, so some modules are locked. To try them, go to **S
 
 Local mode refuses to start in production unless you explicitly set `ALLOW_LOCAL_MODE=true`.
 
+If `.env.local` points at Supabase, `npm run dev:local` still starts in local mode, without editing the file. Use it to try new migrations before applying them to the real project.
+
 ## Going to production
 
 Copy `.env.example` to `.env.local` (or your host's settings) and fill it in.
@@ -45,6 +47,7 @@ Read `SECURITY-REVIEW.md` before launch. This app has baseline protections but h
 - **Onboarding:** adapts to the business model, then writes a first summary and suggests a next step.
 - **Business Intelligence:** website audits, with verified observations kept apart from assumptions.
 - **Marketing Studio:** 17 formats, with editing, regeneration, refinement, export and campaigns.
+- **Social Creative Studio:** Instagram and TikTok carousels from your business, inspiration or an idea, with brand kits, an editor, natural-language edits, platform versions and PNG, JPG or ZIP export.
 - **Growth Strategist:** conversations that draw on saved context and produce structured recommendations.
 - **Pricing & Monetization, Onboarding & Retention, Conversion Studio:** structured, saved, exportable outputs.
 - **Competitor Intelligence:** public-page profiles, marked observed, inferred or unavailable, plus comparison reports.

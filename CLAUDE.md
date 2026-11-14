@@ -12,6 +12,7 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 - `node tests/e2e/platform.mjs`: roles, invitations, knowledge, execution, experiments, campaigns, analytics, automations, integrations and sharing.
 - `node tests/e2e/launch.mjs`: legal pages, signup consent, support, 404s, icons and analytics consent.
 - `node tests/e2e/supabase-live.mjs`: runs against the real Supabase project in `.env.local`, including direct attacks between accounts. Creates confirmed throwaway accounts and always deletes them.
+- `npm run dev:local`: local mode even when `.env.local` has Supabase settings. `node tests/e2e/creative.mjs` (with `PGLITE_DATA_DIR=.data/pglite` set) walks through the Creative Studio against it.
 - `npm run launch:check`: which launch settings are missing. See `docs/LAUNCH.md`.
 - `npm run typecheck`, `npx eslint src tests`, `npm run build`.
 
@@ -33,6 +34,7 @@ An AI-powered business growth workspace. The product's core idea: audits, strate
 - `src/lib/knowledge.ts`: the knowledge layer. Facts carry evidence, confidence, source and date, and reach AI through the `knowledge` context scope. When something new teaches the product about a business, call `recordKnowledge` with an honest evidence level.
 - `src/lib/automation`: `catalog.ts` is what rules can do (client-safe), `engine.ts` runs them. Actions only ever act inside Growth OS. Never add an action that sends, publishes or changes an external system without explicit per-action authorization and a connected integration.
 - `src/lib/integrations`: `catalog.ts` lists connected and planned services, `connectors.ts` fetches read-only data, `sync.ts` writes it with a source label, `crypto.ts` encrypts credentials. Secrets go in `integration_secrets`, which only the service role can read.
+- `src/lib/creative`: the Social Creative Studio. Kept in separate layers: `ideas.ts` (formats, no trend claims), the `creative_*` workflows (concepts, slides, edits, reference style), `layout.ts` (pure layout engine: content to positioned layers per format and theme), `render.ts` (the one Konva renderer for editor, thumbnails and export; browser only), `edit.ts` (merging AI edits), `checks.ts` (preflight) and `server.ts` (uploads, brand bundle, optional image generation). Product screens only come from user uploads: never generate or describe an interface the user didn't supply. Inspiration images are style only and never placed on slides.
 - `src/lib/competitors.ts`: dated public-page readings and change detection.
 - `src/lib/validation.ts`: use `parsePatch(schema, raw)` for partial updates, never `schema.partial().parse()`. Zod applies defaults inside `.partial()`, which silently overwrites fields that weren't sent.
 - `src/lib/legal.ts`: business details for the legal and support pages, from settings. Never invent these: blanks stay bracketed. If data handling or providers change, update `/privacy`. If the terms change, update `termsVersion`.

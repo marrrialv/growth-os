@@ -23,7 +23,8 @@ export type Feature =
   | "exports"
   | "automations"
   | "integrations"
-  | "experiments";
+  | "experiments"
+  | "creative_studio";
 
 export type Plan = {
   id: PlanId;
@@ -45,7 +46,7 @@ export type Plan = {
 };
 
 const STARTER_FEATURES: Feature[] = [
-  "launch_path", "content_plan", "audits", "strategist", "plan_7", "plan_30", "marketing", "pricing", "retention", "conversion", "analytics_ai", "exports", "experiments", "integrations",
+  "launch_path", "content_plan", "audits", "strategist", "plan_7", "plan_30", "marketing", "pricing", "retention", "conversion", "analytics_ai", "exports", "experiments", "integrations", "creative_studio",
 ];
 const PRO_FEATURES: Feature[] = [...STARTER_FEATURES, "plan_90", "competitors", "automations"];
 
@@ -80,7 +81,7 @@ export const PLANS: Record<PlanId, Plan> = {
     trialDays: 14,
     costCapUsd: 40,
     features: STARTER_FEATURES,
-    highlights: ["200 AI credits a month", "Marketing Studio", "Experiments and integrations", "Pricing, retention and conversion tools", "30-day growth plans", "Up to 3 people"],
+    highlights: ["200 AI credits a month", "Marketing Studio", "Social Creative Studio", "Experiments and integrations", "Pricing, retention and conversion tools", "30-day growth plans", "Up to 3 people"],
   },
   pro: {
     id: "pro",
@@ -132,6 +133,10 @@ export const WORKFLOW_CREDITS = [
   { id: "marketing_generate", label: "Marketing draft", credits: 2 },
   { id: "strategist_chat", label: "Strategist answer", credits: 2 },
   { id: "analytics_summary", label: "Performance summary", credits: 2 },
+  { id: "creative_slides", label: "Carousel slides", credits: 3 },
+  { id: "creative_concepts", label: "Carousel concepts", credits: 2 },
+  { id: "creative_edit", label: "Slide edit", credits: 1 },
+  { id: "creative_style", label: "Reference analysis", credits: 1 },
   { id: "business_summary", label: "Business summary", credits: 1 },
 ];
 
@@ -161,4 +166,5 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   automations: "Automations",
   integrations: "Integrations",
   experiments: "Experiment tracking",
+  creative_studio: "Social Creative Studio",
 };

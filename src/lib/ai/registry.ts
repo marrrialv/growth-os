@@ -1,5 +1,6 @@
 import "server-only";
 import { businessSummary, websiteAudit } from "./workflows/business";
+import { creativeConcepts, creativeEdit, creativeSlides, creativeStyle } from "./workflows/creative";
 import { contentPlan } from "./workflows/content";
 import { launchPath } from "./workflows/launch";
 import { marketingGenerate } from "./workflows/marketing";
@@ -22,5 +23,9 @@ export const WORKFLOWS: Record<string, Workflow> = Object.fromEntries(
     competitorCompare,
     growthPlan,
     analyticsSummary,
+    creativeStyle,
+    creativeConcepts,
+    creativeSlides,
+    creativeEdit,
   ].map((workflow) => [workflow.id, workflow as Workflow]),
 );

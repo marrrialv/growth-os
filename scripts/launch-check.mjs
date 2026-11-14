@@ -39,6 +39,7 @@ const OPTIONAL = [
   ["Product analytics, with a cookie banner", "NEXT_PUBLIC_POSTHOG_KEY"],
   ["Google Analytics and Search Console", "GOOGLE_CLIENT_ID"],
   ["Shopify", "SHOPIFY_CLIENT_ID"],
+  ["Creative Studio image generation (untested live)", "OPENAI_API_KEY"],
 ];
 
 let missing = 0;

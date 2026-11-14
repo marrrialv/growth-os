@@ -32,12 +32,16 @@ export type ModelUsage = {
   costUsd: number;
 };
 
+export type ModelImage = { mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string };
+
 export type ModelCall<O> = {
   model?: string;
   system: string;
   context: string;
   prompt: string;
   history?: Anthropic.Beta.Messages.BetaMessageParam[];
+  /** Images sent before the prompt, such as a reference to analyze. Base64 PNG, JPEG, GIF or WebP. */
+  images?: ModelImage[];
   effort: Effort;
   maxTokens: number;
   schema: z.ZodType<O>;
@@ -79,7 +83,15 @@ async function callAnthropic<O>(call: ModelCall<O>): Promise<{ output: O; usage:
       fallbacks: "default",
       output_config: { effort: call.effort, format: { type: "json_schema", schema: format.schema } },
       system,
-      messages: [...(call.history ?? []), { role: "user", content: call.prompt }],
+      messages: [
+        ...(call.history ?? []),
+        {
+          role: "user",
+          content: call.images?.length
+            ? [...call.images.map((img) => ({ type: "image" as const, source: { type: "base64" as const, media_type: img.mediaType, data: img.data } })), { type: "text" as const, text: call.prompt }]
+            : call.prompt,
+        },
+      ],
     } as never);
     message = (await stream.finalMessage()) as Anthropic.Beta.Messages.BetaMessage;
   } catch (error) {

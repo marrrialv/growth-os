@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { MarketingStudio } from "@/components/app/marketing-studio";
+import { GalleryHorizontalEnd } from "lucide-react";
+import Link from "next/link";
 import { LockedModule, PageHeader } from "@/components/app/primitives";
+import { buttonVariants } from "@/components/ui/button";
 import { minimumPlanFor, planHasFeature } from "@/lib/billing/plans";
 import type { Campaign, GeneratedAsset } from "@/lib/domain";
 import { requireWorkspace } from "@/lib/workspace";
@@ -9,7 +12,7 @@ export const metadata: Metadata = { title: "Marketing Studio" };
 
 export default async function MarketingPage({ searchParams }: { searchParams: Promise<{ asset?: string; campaign?: string }> }) {
   const { db, workspace, plan, business, role } = await requireWorkspace();
-  const header = <PageHeader title="Marketing Studio" description="Ads, emails, posts, scripts and campaign briefs that start from what Growth OS knows about your business." />;
+  const header = <PageHeader title="Marketing Studio" description="Ads, emails, posts, scripts and campaign briefs that start from what Growth OS knows about your business." actions={<Link href="/app/creative/new" className={buttonVariants({ variant: "outline", size: "sm" })}><GalleryHorizontalEnd /> Design a carousel</Link>} />;
   if (!planHasFeature(plan, "marketing")) {
     return <>{header}<LockedModule feature="Marketing Studio" planName={minimumPlanFor("marketing").name} description="Generate, edit and export marketing in many formats, and organize it into campaigns." /></>;
   }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
+import { slideFontVariables } from "@/lib/creative/font-loaders";
 import { GeistSans } from "geist/font/sans";
 import { Bricolage_Grotesque } from "next/font/google";
 import { Providers } from "@/components/providers";
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`dark ${GeistSans.variable} ${GeistMono.variable} ${bricolage.variable}`}>
+    <html lang="en" className={`dark ${GeistSans.variable} ${GeistMono.variable} ${bricolage.variable} ${slideFontVariables}`}>
       <body className="min-h-dvh">
         <Providers>{children}</Providers>
       </body>

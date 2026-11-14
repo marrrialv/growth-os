@@ -10,7 +10,8 @@
         "test": "vitest run",
         "typecheck": "tsc --noEmit",
         "launch:check": "node scripts/launch-check.mjs",
-        "test:e2e": "node tests/e2e/flow.mjs && node tests/e2e/platform.mjs && node tests/e2e/launch.mjs"
+        "test:e2e": "node tests/e2e/flow.mjs && node tests/e2e/platform.mjs && node tests/e2e/launch.mjs",
+        "dev:local": "node scripts/dev-local.mjs"
     },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.4.0",
@@ -23,6 +24,8 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "geist": "^1.9.0",
+        "jszip": "^3.10.2",
+        "konva": "^10.9.1",
         "lucide-react": "^1.68.0",
         "motion": "^14.9.1",
         "next": "16.4.5",
@@ -32,6 +35,7 @@
         "react-dom": "19.3.0",
         "recharts": "^3.10.1",
         "resend": "^6.37.0",
+        "sharp": "^0.35.5",
         "sonner": "^2.0.8",
         "stripe": "^23.1.0",
         "tailwind-merge": "^3.7.0",

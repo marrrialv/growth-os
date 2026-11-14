@@ -74,6 +74,26 @@ The living record of what's built, what's left, and what needs credentials.
 - [ ] Publishing to social or email platforms (no connector exists; would require explicit authorization)
 - [ ] Drag-and-drop content calendar (the Content Planner gives a dated weekly plan)
 
+### Social Creative Studio
+- [x] Three ways to start: the business profile, uploaded inspiration (analyzed for style only, with third-party claims flagged), or a described idea with links, screenshots and product details
+- [x] Concepts with hook, audience, objective, angle, slide count, look, CTA and why it could work; slides written from the chosen concept
+- [x] Instagram 4:5 and 1:1, and TikTok 9:16, each with safe areas, slide limits and minimum text sizes; platform versions are laid out again, not cropped
+- [x] Brand kits (logo, five colors, fonts, style, background and image preferences, guidelines), several per workspace, with a default applied automatically
+- [x] One Konva renderer for the editor, thumbnails and export, so downloads match what was edited
+- [x] Editor: thumbnails with drag to reorder, direct text editing, move and resize, inspector, layers, background, add text, shapes and images, duplicate, delete, undo and redo, autosave with conflict protection, versions and restore
+- [x] Natural-language edits that change only the named element; rule-based fallback for simple requests without AI; rewrite one slide, add a variation, or rewrite all
+- [x] Preflight before export (safe area, text size, contrast, empty slides, low-resolution images), then PNG or JPG, single files or a ZIP with the caption, at exactly the platform's size
+- [x] Library: search, platform and campaign filters, favorites, archive, duplicate, templates (favorite, reuse with new words, or copy the design)
+- [x] Connected to recommendations ("Turn into a social carousel"), campaigns (carousels listed on the campaign), tasks ("Plan the post"), Competitor Intelligence (dated findings, kept apart as competitor facts), Marketing Studio and the Content Planner
+- [x] Product screens only ever come from the user's uploads; generated images are labeled, never used as screenshots, and the image prompt forbids interfaces and text
+- [x] Uploads are decoded and re-encoded on the server (metadata stripped, 12 MB and 2400px caps), served only to workspace members
+- [x] Format ideas are labeled as structures, not trend data. `TREND_SOURCES` is where a sourced, dated trend feed would plug in
+- [ ] Image generation tested against the live provider (`IMAGE_PROVIDER=openai` is written against the documented API but untested)
+- [ ] AI concept, slide and edit quality reviewed with a real `ANTHROPIC_API_KEY` (only the fallbacks have run so far)
+- [ ] Direct publishing to Instagram or TikTok (no integration; the studio says so)
+- [ ] Trend and competitor-post research with sources (no data source yet)
+- [ ] Rich text (mixed weights or colors inside one text box), image cropping inside the editor, and multi-select
+
 ### Conversion
 - [x] Modes for landing pages, funnels, forms, offers, pricing pages, checkout and A/B ideas
 - [x] Experiment library: hypothesis, problem, change, expected impact, confidence, measurement, status, results

@@ -150,6 +150,7 @@ export const MODULES = {
   conversion: { label: "Conversion Studio", href: "/app/conversion" },
   competitors: { label: "Competitor Intelligence", href: "/app/competitors" },
   analytics: { label: "Analytics", href: "/app/analytics" },
+  creative: { label: "Social Creative Studio", href: "/app/creative" },
   experiments: { label: "Experiments", href: "/app/experiments" },
   planner: { label: "Growth Planner", href: "/app/planner" },
 } as const;

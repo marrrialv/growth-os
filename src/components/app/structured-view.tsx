@@ -283,6 +283,7 @@ export function RecommendationCard({
                       <DropdownMenuItem onClick={() => convert("experiment", "Added to Experiments")}>An experiment</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => convert("campaign", "Created a campaign")}>A campaign</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => convert("goal", "Added as a goal")}>A goal</DropdownMenuItem>
+                      {rec.id && <DropdownMenuItem onClick={() => router.push(`/app/creative/new?rec=${rec.id}`)}>A social carousel</DropdownMenuItem>}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </>

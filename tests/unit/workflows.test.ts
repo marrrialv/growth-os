@@ -9,6 +9,8 @@ import { extractFacts, type SiteFacts } from "@/lib/web/inspect";
 import { checkUpload } from "@/lib/uploads";
 import { buildSeries, goalProgress } from "@/lib/analytics";
 import { WORKFLOW_CREDITS } from "@/lib/billing/plans";
+import { composeSlides } from "@/lib/creative/layout";
+import { DEFAULT_COLORS, type Concept, type CreativeProject } from "@/lib/creative/types";
 
 const HTML = `<!doctype html><html lang="en"><head><title>Fern House shelving</title><meta name="description" content="Modular shelves"><meta name="viewport" content="width=device-width"></head>
 <body><nav><a href="/shop">Shop</a><a href="/pricing">Pricing</a></nav><h1>Modular shelving systems</h1><h2>Why us</h2>
@@ -24,7 +26,20 @@ const business = {
 const env = { db: {} as RunEnv["db"], workspaceId: "w", userId: "u", business, plan: "agency" } as RunEnv;
 const competitor = { id: "c", name: "Rival", website_url: "https://rival.example", notes: "", page_data: null, analysis: null, analyzed_at: null, is_fallback: false, created_at: "" } as Competitor;
 
+const shotAsset = { id: "11111111-1111-4111-8111-111111111111", kind: "screenshot", name: "Dashboard", width: 1200, height: 2400, palette: ["#ffffff"], description: "The invoice list", analysis: null, storage_path: "w/creative/a.png" };
+const concept: Concept = { title: "Problem then fix", hook: "Late invoices are a reminder problem", audience: "Freelancers", objective: "Product awareness", angle: "Pain first", slide_count: 5, visual_direction: "Bold", theme: "brand-bold", cta: "Try it", why: "Specific" };
+const colors = { ...DEFAULT_COLORS };
+const compose = { colors, logoAssetId: null, handle: "fern.example" };
+const slides = composeSlides([{ role: "hook", layout: "cover", content: { kicker: "", headline: "Hook", body: "", bullets: [], cta: "", imageAssetId: "" } }, { role: "cta", layout: "cta", content: { kicker: "", headline: "Try it", body: "", bullets: [], cta: "Start", imageAssetId: "" } }], { format: "ig_portrait", theme: "brand-bold", colors, brand: compose, assets: {} });
+const project = { id: "p", name: "P", source: "business", objective: "product_awareness", format: "ig_portrait", brand_kit_id: null, campaign_id: null, recommendation_id: null, brief: { idea: "Show invoice reminders", productDetails: "", urls: [], screenshotIds: [shotAsset.id], inspirationIds: [], formatIdeaId: "problem-solution", slideCount: null, competitorNotes: "" }, concepts: [concept], concept, theme: "brand-bold", slides, caption: "", hashtags: [], thumbnail: "", version: 1, status: "draft", is_fallback: false, favorite: false, created_at: "", updated_at: "" } as CreativeProject;
+const brand = { kit: null, compose, colors, fonts: { heading: "bricolage", body: "geist" }, voice: "", guidelines: "" };
+const loaded = { project, brand, assets: [shotAsset], recommendation: null };
+
 const cases: Record<string, [unknown, unknown]> = {
+  creative_style: [{ assetId: shotAsset.id }, { asset: { ...shotAsset, kind: "inspiration" }, image: { mediaType: "image/jpeg", data: "" } }],
+  creative_concepts: [{ projectId: "00000000-0000-4000-8000-000000000000" }, loaded],
+  creative_slides: [{ projectId: "00000000-0000-4000-8000-000000000000", conceptIndex: 0, slideCount: 0 }, { ...loaded, concept, images: [] }],
+  creative_edit: [{ projectId: "00000000-0000-4000-8000-000000000000", slideId: slides[0].id, instruction: "make the headline bigger", selectedLayerId: null, mode: "edit" }, { ...loaded, slide: slides[0], index: 0 }],
   business_summary: [{}, undefined],
   website_audit: [{ url: "https://fern.example" }, site],
   marketing_generate: [{ assetType: "social_posts" }, undefined],

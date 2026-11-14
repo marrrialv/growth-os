@@ -35,7 +35,8 @@ export default function PrivacyPage() {
       <h2>Who we share it with</h2>
       <p>We use these providers to run Growth OS. They process information on our behalf:</p>
       <ul>
-        <li><strong>Anthropic:</strong> AI analysis. The business context relevant to each request is sent to it.</li>
+        <li><strong>Anthropic:</strong> AI analysis. The business context relevant to each request is sent to it, and in the Creative Studio, the images you choose for a request (product screenshots and reference posts).</li>
+        <li><strong>OpenAI:</strong> only if image generation is turned on for Growth OS. A short text description of each background image, written by the AI from your carousel, is sent to it. Your uploaded images aren&apos;t.</li>
         <li><strong>Supabase:</strong> database, login and file storage.</li>
         <li><strong>Vercel:</strong> website hosting.</li>
         <li><strong>Stripe:</strong> payments.</li>

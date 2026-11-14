@@ -35,6 +35,8 @@ export type Workflow<I = any, O = any, E = any> = {
   /** Extra plan checks and data gathering, e.g. fetching a website. May throw user-safe errors. */
   prepare?: (input: I, env: RunEnv) => Promise<E>;
   prompt: (input: I, extra: E) => string;
+  /** Images to send with the prompt, for workflows that look at pictures. */
+  images?: (input: I, extra: E) => { mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string }[];
   /** Used when no API key is configured. Must be honest: real facts or clearly generic templates only. */
   fallback: (input: I, extra: E, env: RunEnv) => O;
   persist: (output: O, input: I, extra: E, env: PersistEnv) => Promise<Persisted>;

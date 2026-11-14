@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CampaignsClient, type MetricLatest } from "@/components/app/campaigns-client";
+import type { CampaignCarousel } from "@/components/app/creative/campaign-carousels";
 import { PageHeader } from "@/components/app/primitives";
 import { buildSeries } from "@/lib/analytics";
 import { minimumPlanFor, planHasFeature } from "@/lib/billing/plans";
@@ -22,6 +23,9 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const assets = selected
     ? await db.select<GeneratedAsset>("generated_assets", { where: { workspace_id: ws, campaign_id: selected.id }, order: [{ column: "created_at", ascending: false }], columns: ["id", "title", "asset_type", "approval", "created_at", "is_fallback"] })
     : [];
+  const carousels = selected
+    ? await db.select<CampaignCarousel>("creative_projects", { where: { workspace_id: ws, campaign_id: selected.id }, order: [{ column: "updated_at", ascending: false }], columns: ["id", "name", "format", "thumbnail", "status", "updated_at"] })
+    : [];
   const series: MetricLatest[] = buildSeries(metrics, snapshots).map((s) => ({
     id: s.metric.id,
     label: s.metric.label,
@@ -43,6 +47,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         canApprove={["owner", "admin", "manager"].includes(role)}
         canGenerate={planHasFeature(plan, "marketing")}
         planName={minimumPlanFor("marketing").name}
+        carousels={carousels}
+        canCreative={planHasFeature(plan, "creative_studio")}
       />
     </>
   );

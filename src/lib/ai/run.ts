@@ -106,6 +106,7 @@ export async function runWorkflow(
         system: workflow.system,
         context: context.text,
         prompt: workflow.prompt(input, extra),
+        images: workflow.images?.(input, extra),
         model: modelFor(workflow.id),
         effort: workflow.effort,
         maxTokens: workflow.maxTokens,

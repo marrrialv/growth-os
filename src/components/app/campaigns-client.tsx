@@ -14,6 +14,7 @@ import { setAssetApproval } from "@/lib/actions/platform";
 import { ASSET_TYPES } from "@/lib/ai/catalog";
 import { useWorkflow } from "@/lib/ai/client";
 import type { Campaign, GeneratedAsset, Persona } from "@/lib/domain";
+import { CampaignCarousels, type CampaignCarousel } from "./creative/campaign-carousels";
 import { cn, formatDate, formatMetric } from "@/lib/utils";
 import { Comments } from "./comments";
 import { ConfirmDialog, EmptyState, ErrorNote, Field, TimeAgo, WorkflowProgress, toastAction } from "./primitives";
@@ -40,7 +41,11 @@ export function CampaignsClient({
   canApprove,
   canGenerate,
   planName,
+  carousels = [],
+  canCreative = false,
 }: {
+  carousels?: CampaignCarousel[];
+  canCreative?: boolean;
   campaigns: Campaign[];
   selected: Campaign | null;
   assets: GeneratedAsset[];
@@ -70,7 +75,7 @@ export function CampaignsClient({
       </aside>
       <div className="min-w-0">
         {selected ? (
-          <CampaignDetail key={selected.id} campaign={selected} assets={assets} personas={personas} metrics={metrics} canEdit={canEdit} canApprove={canApprove} canGenerate={canGenerate} planName={planName} />
+          <CampaignDetail key={selected.id} campaign={selected} assets={assets} personas={personas} metrics={metrics} canEdit={canEdit} canApprove={canApprove} canGenerate={canGenerate} planName={planName} carousels={carousels} canCreative={canCreative} />
         ) : (
           <EmptyState icon={Megaphone} title="No campaigns yet" body="A campaign keeps one objective's assets, audience, channels, budget and results together." action={canEdit ? <Button onClick={() => setCreating(true)}><Plus /> New campaign</Button> : undefined} className="min-h-80 justify-center" />
         )}
@@ -80,7 +85,7 @@ export function CampaignsClient({
   );
 }
 
-function CampaignDetail({ campaign, assets, personas, metrics, canEdit, canApprove, canGenerate, planName }: { campaign: Campaign; assets: GeneratedAsset[]; personas: Persona[]; metrics: MetricLatest[]; canEdit: boolean; canApprove: boolean; canGenerate: boolean; planName: string }) {
+function CampaignDetail({ campaign, assets, personas, metrics, canEdit, canApprove, canGenerate, planName, carousels, canCreative }: { carousels: CampaignCarousel[]; canCreative: boolean; campaign: Campaign; assets: GeneratedAsset[]; personas: Persona[]; metrics: MetricLatest[]; canEdit: boolean; canApprove: boolean; canGenerate: boolean; planName: string }) {
   const router = useRouter();
   const [form, setForm] = useState({
     name: campaign.name,
@@ -169,6 +174,7 @@ function CampaignDetail({ campaign, assets, personas, metrics, canEdit, canAppro
       </form>
 
       <CampaignAssets campaign={campaign} form={form} assets={assets} canEdit={canEdit} canApprove={canApprove} canGenerate={canGenerate} planName={planName} />
+      {(canCreative || carousels.length > 0) && <CampaignCarousels campaignId={campaign.id} carousels={carousels} canCreate={canCreative && canEdit} />}
       <div className="panel p-4"><Comments entityType="campaign" entityId={campaign.id} /></div>
 
       <ConfirmDialog
