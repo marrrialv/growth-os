@@ -4,7 +4,7 @@ How to run Growth OS once it's deployed. None of this has been exercised on a li
 
 ## Scheduled work
 
-`GET /api/cron/automation` syncs integrations, runs retries, overdue checks, KPI limits and scheduled rules, and prunes old rate-limit counters. `vercel.json` calls it hourly. It refuses every request until `CRON_SECRET` is set. Elsewhere, call it with `Authorization: Bearer $CRON_SECRET`.
+`GET /api/cron/automation` syncs integrations, runs retries, overdue checks, KPI limits and scheduled rules, and prunes old rate-limit counters. `vercel.json` calls it once a day at 06:00 UTC, because Vercel's free Hobby plan only allows daily cron jobs. Daily, weekly and monthly rules still run on time, but a failed automation waits until the next day to retry. On Vercel Pro, change the schedule to `0 * * * *` to run hourly. It refuses every request until `CRON_SECRET` is set. Elsewhere, call it with `Authorization: Bearer $CRON_SECRET`.
 
 ## Secrets
 
