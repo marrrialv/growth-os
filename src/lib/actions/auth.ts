@@ -89,7 +89,9 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     });
     if (error) return { error: "We couldn't create that account. Try a different email or log in." };
     if (data.user) await recordTermsAcceptance(data.user.id);
-    if (!data.session) return { message: "Check your email to confirm your account, then log in." };
+    // Supabase answers the same way for an address that's already registered, and sends nothing,
+    // so the message covers both cases without saying which one it is.
+    if (!data.session) return { message: "Check your email to confirm your account, then log in. If you already have an account with this email, no email is sent: log in instead, or reset your password." };
   } else {
     const result = await localSignUp(email, password, fullName);
     if ("error" in result) return { error: result.error };
