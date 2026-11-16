@@ -127,7 +127,7 @@ function PathView({ asset, path, initialDone, onRebuild }: { asset: GeneratedAss
         <PreviewBanner show={asset.is_fallback} />
         <div className="panel relative overflow-hidden p-5">
           <div className="flex items-start gap-4">
-            <Sprout size={56} mood={finished ? "happy" : "idle"} className="float-slow hidden sm:block" />
+            <Sprout size={64} mood={finished ? "happy" : "idle"} className="float-slow hidden sm:block" />
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-xl font-semibold tracking-tight">{path.title}</h2>
               <p className="mt-1 text-sm leading-relaxed">{path.reassurance}</p>

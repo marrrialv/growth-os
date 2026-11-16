@@ -110,7 +110,7 @@ export default async function OverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Sprout size={56} mood="happy" className="float-slow hidden sm:block" />
+          <Sprout size={64} mood="happy" className="float-slow hidden sm:block" />
           <div>
           <p className="text-muted-foreground font-mono text-xs">{formatDate(new Date(), { weekday: "long", month: "long", day: "numeric" })}</p>
           <h1 className="display mt-1 text-[2.25rem]">{firstName ? `Good to see you, ${firstName}.` : `Welcome to ${business!.name}.`}</h1>
